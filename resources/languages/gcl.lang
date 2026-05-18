@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<language id="gcl" name="Gtk4Tcl" version="2.0" _section="Script">
+  <metadata>
+    <property name="mimetypes">text/x-tcl</property>
+    <property name="globs">*.tcl</property>
+    <property name="line-comment-start">#</property>
+  </metadata>
+
+  <styles>
+    <style id="gcl-keyword" name="Gtk4Tcl Keyword" map-to="def:keyword"/>
+    <style id="gcl-widget" name="Gtk4Tcl Widget" map-to="def:type"/>
+  </styles>
+
+  <definitions>
+    <context id="gcl-keywords" style-ref="gcl-keyword">
+      <keyword>gcl::init</keyword>
+      <keyword>gcl::mainLoop</keyword>
+      <keyword>gcl::update</keyword>
+      <keyword>gcl::version</keyword>
+      <keyword>gcl::monitors</keyword>
+      <keyword>gcl::bind</keyword>
+      <keyword>gcl::model</keyword>
+      <keyword>init</keyword>
+      <keyword>mainLoop</keyword>
+      <keyword>update</keyword>
+      <keyword>monitors</keyword>
+      <keyword>dndTarget</keyword>
+      <keyword>dndSource</keyword>
+    </context>
+
+    <context id="gcl-widgets" style-ref="gcl-widget">
+      <keyword>gcl::window</keyword>
+      <keyword>gcl::button</keyword>
+      <keyword>gcl::label</keyword>
+      <keyword>gcl::entry</keyword>
+      <keyword>gcl::text</keyword>
+      <keyword>gcl::box</keyword>
+      <keyword>gcl::hBox</keyword>
+      <keyword>gcl::vBox</keyword>
+      <keyword>gcl::checkButton</keyword>
+      <keyword>gcl::comboBox</keyword>
+      <keyword>gcl::spinButton</keyword>
+      <keyword>gcl::scale</keyword>
+      <keyword>gcl::progressBar</keyword>
+      <keyword>gcl::image</keyword>
+      <keyword>gcl::frame</keyword>
+      <keyword>gcl::scrolledWindow</keyword>
+      <keyword>gcl::aboutDialog</keyword>
+      <keyword>gcl::actionBar</keyword>
+      <keyword>gcl::aspectFrame</keyword>
+      <keyword>gcl::calendar</keyword>
+      <keyword>gcl::colorButton</keyword>
+      <keyword>gcl::drawingArea</keyword>
+      <keyword>gcl::expander</keyword>
+      <keyword>gcl::flowBox</keyword>
+      <keyword>gcl::fontButton</keyword>
+      <keyword>gcl::grid</keyword>
+      <keyword>gcl::headerBar</keyword>
+      <keyword>gcl::infoBar</keyword>
+      <keyword>gcl::linkButton</keyword>
+      <keyword>gcl::listBox</keyword>
+      <keyword>gcl::paned</keyword>
+      <keyword>gcl::notebook</keyword>
+      <keyword>gcl::overlay</keyword>
+      <keyword>gcl::revealer</keyword>
+      <keyword>gcl::searchBar</keyword>
+      <keyword>gcl::toggleButton</keyword>
+      <keyword>gcl::menuButton</keyword>
+      <keyword>gcl::video</keyword>
+      <keyword>gcl::audio</keyword>
+      <keyword>gcl::webView</keyword>
+      <keyword>gcl::picture</keyword>
+      <keyword>gcl::searchEntry</keyword>
+      <keyword>gcl::passwordEntry</keyword>
+      <keyword>gcl::levelBar</keyword>
+      <keyword>gcl::popover</keyword>
+      <keyword>gcl::stackSwitcher</keyword>
+      <keyword>gcl::separator</keyword>
+      <keyword>gcl::spinner</keyword>
+      <keyword>gcl::sourceView</keyword>
+      <keyword>gcl::fileDialog</keyword>
+      <keyword>gcl::stack</keyword>
+      <keyword>gcl::switch</keyword>
+      <keyword>gcl::menu</keyword>
+      <keyword>gcl::menuItem</keyword>
+      <keyword>gcl::menuBar</keyword>
+      <keyword>gcl::treeExpander</keyword>
+      <keyword>gcl::dropTarget</keyword>
+      <keyword>gcl::dropTargetAsync</keyword>
+      <keyword>window</keyword>
+      <keyword>button</keyword>
+      <keyword>label</keyword>
+      <keyword>entry</keyword>
+      <keyword>box</keyword>
+      <keyword>hBox</keyword>
+      <keyword>vBox</keyword>
+      <keyword>checkButton</keyword>
+      <keyword>comboBox</keyword>
+      <keyword>spinButton</keyword>
+      <keyword>scale</keyword>
+      <keyword>progressBar</keyword>
+      <keyword>image</keyword>
+      <keyword>frame</keyword>
+      <keyword>scrolledWindow</keyword>
+      <keyword>aboutDialog</keyword>
+      <keyword>actionBar</keyword>
+      <keyword>aspectFrame</keyword>
+      <keyword>calendar</keyword>
+      <keyword>colorButton</keyword>
+      <keyword>drawingArea</keyword>
+      <keyword>expander</keyword>
+      <keyword>flowBox</keyword>
+      <keyword>fontButton</keyword>
+      <keyword>grid</keyword>
+      <keyword>headerBar</keyword>
+      <keyword>infoBar</keyword>
+      <keyword>linkButton</keyword>
+      <keyword>listBox</keyword>
+      <keyword>paned</keyword>
+      <keyword>notebook</keyword>
+      <keyword>overlay</keyword>
+      <keyword>revealer</keyword>
+      <keyword>searchBar</keyword>
+      <keyword>toggleButton</keyword>
+      <keyword>menuButton</keyword>
+      <keyword>video</keyword>
+      <keyword>audio</keyword>
+      <keyword>webView</keyword>
+      <keyword>picture</keyword>
+      <keyword>searchEntry</keyword>
+      <keyword>passwordEntry</keyword>
+      <keyword>levelBar</keyword>
+      <keyword>popover</keyword>
+      <keyword>stackSwitcher</keyword>
+      <keyword>separator</keyword>
+      <keyword>spinner</keyword>
+      <keyword>sourceView</keyword>
+      <keyword>fileDialog</keyword>
+      <keyword>stack</keyword>
+      <keyword>switch</keyword>
+      <keyword>treeExpander</keyword>
+      <keyword>dropTarget</keyword>
+      <keyword>dropTargetAsync</keyword>
+    </context>
+
+    <context id="gcl">
+      <include>
+        <context ref="gcl-keywords"/>
+        <context ref="gcl-widgets"/>
+        <context ref="tcl:tcl"/>
+      </include>
+    </context>
+  </definitions>
+</language>

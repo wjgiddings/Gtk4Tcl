@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+  <object class="GtkWindow" id="main_window">
+    <property name="title">Builder Test</property>
+    <property name="default-width">400</property>
+    <property name="default-height">300</property>
+    <child>
+      <object class="GtkBox">
+        <property name="orientation">vertical</property>
+        <property name="spacing">10</property>
+        <property name="margin-top">20</property>
+        <property name="margin-bottom">20</property>
+        <property name="margin-start">20</property>
+        <property name="margin-end">20</property>
+        <child>
+          <object class="GtkLabel" id="my_label">
+            <property name="label">Click the button below</property>
+          </object>
+        </child>
+        <child>
+          <object class="GtkButton" id="btn_click">
+            <property name="label">Connect Test</property>
+            <signal name="clicked" handler="on_button_clicked"/>
+          </object>
+        </child>
+      </object>
+    </child>
+  </object>
+</interface>

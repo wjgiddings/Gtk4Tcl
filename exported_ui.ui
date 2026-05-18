@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+  <requires lib="gtk" version="4.0"/>
+  <object class="GtkWindow" id="gcl_win1">
+    <child>
+      <object class="GtkGrid" id="gcl_grd3">
+        <style>
+          <class name="main-grid"/>
+        </style>
+        <style>
+          <property name="css">grid {
+    padding: 20px;
+}</property>
+        </style>
+        <child>
+          <layout>
+            <property name="row">0</property>
+            <property name="column">0</property>
+            <property name="row-span">1</property>
+            <property name="column-span">1</property>
+          </layout>
+          <object class="GtkButton" id="gcl_btn4">
+            <style>
+              <class name="text-button"/>
+            </style>
+            <signal name="clicked" handler=" puts &quot;EXPORTED BUTTON CLICKED&quot; "/>
+            <property name="label">Top Left (0,0)</property>
+            <property name="sensitive">True</property>
+            <property name="has-frame">True</property>
+            <property name="visible">True</property>
+            <property name="opacity">1.0</property>
+            <property name="width-request">-1</property>
+            <property name="height-request">-1</property>
+          </object>
+        </child>
+        <child>
+          <layout>
+            <property name="row">1</property>
+            <property name="column">0</property>
+            <property name="row-span">1</property>
+            <property name="column-span">2</property>
+          </layout>
+          <object class="GtkButton" id="gcl_btn5">
+            <style>
+              <class name="text-button"/>
+            </style>
+            <property name="label">Wide Bottom (0,1) Span 2</property>
+            <property name="sensitive">True</property>
+            <property name="has-frame">True</property>
+            <property name="visible">True</property>
+            <property name="opacity">1.0</property>
+            <property name="width-request">-1</property>
+            <property name="height-request">-1</property>
+          </object>
+        </child>
+        <child>
+          <layout>
+            <property name="row">0</property>
+            <property name="column">1</property>
+            <property name="row-span">1</property>
+            <property name="column-span">1</property>
+          </layout>
+          <object class="GtkLabel" id="gcl_lbl6">
+            <property name="label">Right (1,0)</property>
+            <property name="max-width-chars">-1</property>
+            <property name="lines">-1</property>
+            <property name="visible">True</property>
+            <property name="sensitive">True</property>
+            <property name="opacity">1.0</property>
+            <property name="width-request">-1</property>
+            <property name="height-request">-1</property>
+          </object>
+        </child>
+        <property name="row-spacing">10</property>
+        <property name="column-spacing">10</property>
+        <property name="visible">True</property>
+        <property name="sensitive">True</property>
+        <property name="opacity">1.0</property>
+        <property name="width-request">-1</property>
+        <property name="height-request">-1</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkHeaderBar" id="gcl_hdb2">
+        <property name="show-title-buttons">True</property>
+        <property name="visible">True</property>
+        <property name="sensitive">True</property>
+        <property name="opacity">1.0</property>
+        <property name="width-request">-1</property>
+        <property name="height-request">-1</property>
+      </object>
+    </child>
+    <property name="default-width">400</property>
+    <property name="default-height">300</property>
+    <property name="resizable">True</property>
+    <property name="decorated">True</property>
+    <property name="deletable">True</property>
+    <property name="icon-name"></property>
+    <property name="handle-menubar-accel">True</property>
+    <property name="focus-visible">True</property>
+    <property name="sensitive">True</property>
+    <property name="opacity">1.0</property>
+    <property name="width-request">-1</property>
+    <property name="height-request">-1</property>
+  </object>
+</interface>
+

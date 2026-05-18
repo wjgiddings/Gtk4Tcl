@@ -1,0 +1,31 @@
+/**
+ * @mainpage Gtk4Tcl Developer Documentation
+ * 
+ * @section intro_sec Introduction
+ *
+ * Welcome to the Developer Documentation for **Gtk4Tcl**, the modern, robust Tcl wrapper for GTK4.
+ * This documentation is intended for developers maintaining or extending the Gtk4Tcl C-FFI bridge and the core Tcl architecture.
+ *
+ * @section arch_sec Architecture Overview
+ *
+ * Gtk4Tcl is composed of two primary layers:
+ * - **The C-FFI Bridge (`tcl_gtk_ffi.c`)**: A highly efficient, generic Foreign Function Interface that dynamically calls GTK4 C functions from Tcl using `libffi`. It handles type conversions, signal marshalling, and event loop integration.
+ * - **The Tcl Library (`Gtk4Tcl.tcl`)**: The high-level object-oriented abstraction built on top of the FFI bridge. It provides the `gcl::*` widget constructors, CSS styling utilities, MVC data binding, and the custom widget framework.
+ *
+ * @section key_modules Key Components
+ *
+ * - **Pointer Wrapping**: The `gcl::_wrap_pointer` dynamically identifies the GTK type of an opaque pointer and wraps it into a Tcl command.
+ * - **Signal Marshalling**: C-level callbacks are routed back into Tcl via `TclSignalMarshal`, ensuring safe execution within the Tcl interpreter.
+ * - **Builder Integration**: `gcl::builder` allows seamless loading of complex UI definitions from XML into native Tcl commands.
+ * - **Migration Toolkit**: Environment auditing (`gcl::lint`) and deprecation tracking (`gcl::deprecate`) ensure the library remains robust as GTK evolves towards GTK5.
+ *
+ * @section get_started Getting Started
+ *
+ * To begin exploring the codebase, navigate to the **Files** or **Classes** tabs above. 
+ * Key entry points include:
+ * - `GtkFfi_CallObjCmd`: The core function dispatch engine.
+ * - `create_widget_command`: The Tcl dispatcher for all widget interactions.
+ *
+ * @note This documentation is automatically generated from the source files using Doxygen. 
+ * Tcl procedures are translated into C-like function signatures for documentation parsing.
+ */

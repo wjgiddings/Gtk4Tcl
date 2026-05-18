@@ -1,0 +1,260 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+  <requires lib="gtk" version="4.0"/>
+  <object class="GtkWindow" id="win">
+    <child>
+      <object class="GtkNotebook" id="notebook">
+        <style>
+          <class name="frame"/>
+        </style>
+        <child>
+          <object class="GtkBox" id="gcl_box4">
+            <style>
+              <property name="css">box {
+    padding: 20px;
+}</property>
+            </style>
+            <child>
+              <object class="GtkLabel" id="gcl_lbl5">
+                <property name="label">Welcome to Page 1</property>
+                <property name="max-width-chars">-1</property>
+                <property name="lines">-1</property>
+                <property name="visible">True</property>
+                <property name="sensitive">True</property>
+                <property name="opacity">1.0</property>
+                <property name="width-request">-1</property>
+                <property name="height-request">-1</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkButton" id="gcl_btn6">
+                <style>
+                  <class name="text-button"/>
+                </style>
+                <signal name="clicked" handler=" puts &quot;Live button clicked!&quot; "/>
+                <signal name="clicked" handler="-onClicked"/>
+                <property name="label">Click Me</property>
+                <property name="sensitive">True</property>
+                <property name="has-frame">True</property>
+                <property name="visible">True</property>
+                <property name="opacity">1.0</property>
+                <property name="width-request">-1</property>
+                <property name="height-request">-1</property>
+              </object>
+            </child>
+            <property name="spacing">10</property>
+            <property name="visible">True</property>
+            <property name="sensitive">True</property>
+            <property name="opacity">1.0</property>
+            <property name="width-request">-1</property>
+            <property name="height-request">-1</property>
+          </object>
+        </child>
+        <child type="tab">
+          <object class="GtkLabel" id="obj_102514072075200">
+            <property name="visible">True</property>
+            <property name="sensitive">True</property>
+            <property name="opacity">1.0</property>
+            <property name="width-request">-1</property>
+            <property name="height-request">-1</property>
+          </object>
+        </child>
+        <child>
+          <object class="GtkBox" id="gcl_box7">
+            <child>
+              <object class="GtkStackSwitcher" id="gcl_ssw9">
+                <style>
+                  <class name="linked"/>
+                </style>
+                <property name="stack">stack</property>
+                <property name="visible">True</property>
+                <property name="sensitive">True</property>
+                <property name="opacity">1.0</property>
+                <property name="width-request">-1</property>
+                <property name="height-request">-1</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkStack" id="stack">
+                <child>
+                  <object class="GtkStackPage">
+                    <property name="name">pageA</property>
+                    <property name="title">Sub-A</property>
+                    <property name="needs-attention">FALSE</property>
+                    <property name="child">
+                      <object class="GtkBox" id="gcl_box10">
+                        <style>
+                          <property name="css">box {
+    background: #2c3e50;
+    padding: 20px;
+}</property>
+                        </style>
+                        <child>
+                          <object class="GtkLabel" id="gcl_lbl11">
+                            <property name="label">&lt;span color=&apos;white&apos;&gt;Sub-Page A&lt;/span&gt;</property>
+                            <property name="use-markup">True</property>
+                            <property name="max-width-chars">-1</property>
+                            <property name="lines">-1</property>
+                            <property name="visible">True</property>
+                            <property name="sensitive">True</property>
+                            <property name="opacity">1.0</property>
+                            <property name="width-request">-1</property>
+                            <property name="height-request">-1</property>
+                          </object>
+                        </child>
+                        <property name="spacing">5</property>
+                        <property name="visible">True</property>
+                        <property name="sensitive">True</property>
+                        <property name="opacity">1.0</property>
+                        <property name="width-request">-1</property>
+                        <property name="height-request">-1</property>
+                      </object>
+                    </property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkStackPage">
+                    <property name="name">pageB</property>
+                    <property name="title">Sub-B</property>
+                    <property name="needs-attention">FALSE</property>
+                    <property name="child">
+                      <object class="GtkGrid" id="gcl_grd13">
+                        <style>
+                          <property name="css">grid {
+    padding: 20px;
+}</property>
+                        </style>
+                        <child>
+                          <layout>
+                            <property name="row">0</property>
+                            <property name="column">0</property>
+                            <property name="row-span">1</property>
+                            <property name="column-span">1</property>
+                          </layout>
+                          <object class="GtkLabel" id="gcl_lbl14">
+                            <property name="label">Grid (0,0)</property>
+                            <property name="max-width-chars">-1</property>
+                            <property name="lines">-1</property>
+                            <property name="visible">True</property>
+                            <property name="sensitive">True</property>
+                            <property name="opacity">1.0</property>
+                            <property name="width-request">-1</property>
+                            <property name="height-request">-1</property>
+                          </object>
+                        </child>
+                        <child>
+                          <layout>
+                            <property name="row">1</property>
+                            <property name="column">1</property>
+                            <property name="row-span">1</property>
+                            <property name="column-span">1</property>
+                          </layout>
+                          <object class="GtkEntry" id="gcl_ent15">
+                            <property name="text">Grid (1,1) Content</property>
+                            <property name="editable">True</property>
+                            <property name="visibility">True</property>
+                            <property name="primary-icon-activatable">True</property>
+                            <property name="secondary-icon-activatable">True</property>
+                            <property name="visible">True</property>
+                            <property name="sensitive">True</property>
+                            <property name="opacity">1.0</property>
+                            <property name="width-request">-1</property>
+                            <property name="height-request">-1</property>
+                          </object>
+                        </child>
+                        <property name="row-spacing">10</property>
+                        <property name="column-spacing">10</property>
+                        <property name="visible">True</property>
+                        <property name="sensitive">True</property>
+                        <property name="opacity">1.0</property>
+                        <property name="width-request">-1</property>
+                        <property name="height-request">-1</property>
+                      </object>
+                    </property>
+                  </object>
+                </child>
+                <property name="visible-child-name">pageA</property>
+                <property name="hhomogeneous">True</property>
+                <property name="vhomogeneous">True</property>
+                <property name="transition-duration">200</property>
+                <property name="visible">True</property>
+                <property name="sensitive">True</property>
+                <property name="opacity">1.0</property>
+                <property name="vexpand">True</property>
+                <property name="width-request">-1</property>
+                <property name="height-request">-1</property>
+              </object>
+            </child>
+            <property name="spacing">10</property>
+            <property name="visible">True</property>
+            <property name="sensitive">True</property>
+            <property name="opacity">1.0</property>
+            <property name="width-request">-1</property>
+            <property name="height-request">-1</property>
+          </object>
+        </child>
+        <child type="tab">
+          <object class="GtkLabel" id="obj_102514072737776">
+            <property name="visible">True</property>
+            <property name="sensitive">True</property>
+            <property name="opacity">1.0</property>
+            <property name="width-request">-1</property>
+            <property name="height-request">-1</property>
+          </object>
+        </child>
+        <child>
+          <object class="GtkLabel" id="gcl_lbl17">
+            <property name="label">This page has a complex tab widget</property>
+            <property name="max-width-chars">-1</property>
+            <property name="lines">-1</property>
+            <property name="visible">True</property>
+            <property name="sensitive">True</property>
+            <property name="opacity">1.0</property>
+            <property name="width-request">-1</property>
+            <property name="height-request">-1</property>
+          </object>
+        </child>
+        <child type="tab">
+          <object class="GtkLabel" id="obj_102514072755408">
+            <property name="visible">True</property>
+            <property name="sensitive">True</property>
+            <property name="opacity">1.0</property>
+            <property name="width-request">-1</property>
+            <property name="height-request">-1</property>
+          </object>
+        </child>
+        <property name="show-tabs">True</property>
+        <property name="tab-pos">2</property>
+        <property name="show-border">True</property>
+        <property name="visible">True</property>
+        <property name="sensitive">True</property>
+        <property name="opacity">1.0</property>
+        <property name="width-request">-1</property>
+        <property name="height-request">-1</property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkHeaderBar" id="gcl_hdb2">
+        <property name="show-title-buttons">True</property>
+        <property name="visible">True</property>
+        <property name="sensitive">True</property>
+        <property name="opacity">1.0</property>
+        <property name="width-request">-1</property>
+        <property name="height-request">-1</property>
+      </object>
+    </child>
+    <property name="default-width">600</property>
+    <property name="default-height">500</property>
+    <property name="resizable">True</property>
+    <property name="decorated">True</property>
+    <property name="deletable">True</property>
+    <property name="icon-name"></property>
+    <property name="handle-menubar-accel">True</property>
+    <property name="focus-visible">True</property>
+    <property name="sensitive">True</property>
+    <property name="opacity">1.0</property>
+    <property name="width-request">-1</property>
+    <property name="height-request">-1</property>
+  </object>
+</interface>
+

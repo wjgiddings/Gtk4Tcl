@@ -1,0 +1,9 @@
+src/*.o
+src/*.so
+*.deb
+*.tar.bz2
+*.zip
+deb_build/
+*.bak
+*~
+*.log

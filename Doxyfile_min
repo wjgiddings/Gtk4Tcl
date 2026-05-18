@@ -1,0 +1,7 @@
+# Minimal Doxyfile
+PROJECT_NAME           = "Gtk4Tcl"
+OUTPUT_DIRECTORY       = devdocs
+INPUT                  = /home/wjgiddings/Gtk4Tcl/src
+FILE_PATTERNS          = *.c
+GENERATE_HTML          = YES
+HTML_OUTPUT            = .

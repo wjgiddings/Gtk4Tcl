@@ -1,0 +1,30 @@
+gtk4tcl (1.1.0) stable; urgency=medium
+
+  * Implemented OpenGL Pipeline Hardening (Phase 13)
+  * Restored glteapot_demo and glcube_demo functionality
+  * Added gridView high-level wrapper and support for gridView properties
+  * Added native bspline and path geometries to canvas (Phase 14)
+  * Integrated EventControllerKey support and improved interactive breakout, asteroids, and reversi games
+  * Audited matrix and shader memory allocations (Phase 15)
+  * Implemented native .ini support in gcl::keyFile (Phase 16)
+  * Integrated native libvte-2.91-gtk4 terminal support (Phase 17)
+  * Hardened widget properties, adding aliases/shortcuts for centerBox, emojiChooser, grid, passwordEntry, etc. (Phase 18)
+  * Added auto-generating Typesafe Autocomplete Stubs and AI Playbook (Phase 19)
+  * Integrated About & License overlay UI directly into Gtk4Tcl Dashboard
+
+ -- William Giddings <gtk4tcl@gmail.com>  Mon, 18 May 2026 10:21:12 +0100
+
+gtk4tcl (1.0.0) stable; urgency=medium
+
+  * Stabilized Tcl GTK4 FFI binding
+  * Initial support for GtkBuilder XML loading and export
+  * Added central widget command and option configuration manifest
+
+ -- William Giddings <gtk4tcl@gmail.com>  Mon, 10 May 2026 12:00:00 +0100
+
+gtk4tcl (0.9.0) stable; urgency=medium
+
+  * Initial beta release of Gtk4Tcl framework
+  * Support for basic widgets (window, box, button, label, entry)
+
+ -- William Giddings <gtk4tcl@gmail.com>  Fri, 01 May 2026 12:00:00 +0100

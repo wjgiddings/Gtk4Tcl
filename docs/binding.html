@@ -1,0 +1,79 @@
+<html><head><title>MVC & Data Binding - Gtk4Tcl</title>
+    <link rel='stylesheet' href='style.css'>
+    <link href='https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&family=Fira+Code&display=swap' rel='stylesheet'>
+    <link rel='stylesheet' href='https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css'>
+    <link rel='stylesheet' href='https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/line-numbers/prism-line-numbers.min.css'>
+    <script src='https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js'></script>
+    <script src='https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-tcl.min.js'></script>
+    <script src='https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/line-numbers/prism-line-numbers.min.js'></script>
+    <script src='theme.js'></script>
+    </head><body><div class='container'><aside><button id='theme-toggle' title='Toggle Dark/Light Mode'>🌙</button><img src='logo.png' alt='Gtk4Tcl Logo' class='logo'><div class='version'>Version 1.1.0</div><h2>Gtk4Tcl</h2><div class='search-container'><input type='text' id='search' placeholder='Filter widgets...' autocomplete='off'></div><nav><a href='index.html' class='nav-link '>Introduction</a><a href='tutorial.html' class='nav-link '>Beginner's Tutorial</a><a href='reference.html' class='nav-link '>Reference Guide</a><a href='widget_common.html' class='nav-link '>Common Options Spec</a><details class='sidebar-section' ><summary>Widgets</summary><a href='widget_aboutDialog.html' class='nav-link '>Aboutdialog</a><a href='widget_actionBar.html' class='nav-link '>Actionbar</a><a href='widget_aspectFrame.html' class='nav-link '>Aspectframe</a><a href='widget_audio.html' class='nav-link '>Audio</a><a href='widget_box.html' class='nav-link '>Box</a><a href='widget_button.html' class='nav-link '>Button</a><a href='widget_calendar.html' class='nav-link '>Calendar</a><div class='sidebar-submenu-container'><a href='widget_canvas.html' class='nav-link '>Canvas</a></div><a href='widget_centerBox.html' class='nav-link '>Centerbox</a><a href='widget_checkButton.html' class='nav-link '>Checkbutton</a><a href='widget_colorButton.html' class='nav-link '>Colorbutton</a><a href='widget_colorDialog.html' class='nav-link '>Colordialog</a><a href='widget_colorDialogButton.html' class='nav-link '>Colordialogbutton</a><a href='widget_columnView.html' class='nav-link '>Columnview</a><a href='widget_columnViewColumn.html' class='nav-link '>Columnviewcolumn</a><a href='widget_comboBox.html' class='nav-link '>Combobox</a><a href='widget_dialog.html' class='nav-link '>Dialog</a><a href='widget_dragSource.html' class='nav-link '>Dragsource</a><a href='widget_drawingArea.html' class='nav-link '>Drawingarea</a><a href='widget_dropDown.html' class='nav-link '>Dropdown</a><a href='widget_dropTarget.html' class='nav-link '>Droptarget</a><a href='widget_dropTargetAsync.html' class='nav-link '>Droptargetasync</a><a href='widget_editableLabel.html' class='nav-link '>Editablelabel</a><a href='widget_emojiChooser.html' class='nav-link '>Emojichooser</a><a href='widget_entry.html' class='nav-link '>Entry</a><a href='widget_expander.html' class='nav-link '>Expander</a><a href='widget_fileChooser.html' class='nav-link '>Filechooser</a><a href='widget_fileDialog.html' class='nav-link '>Filedialog</a><a href='widget_flowBox.html' class='nav-link '>Flowbox</a><a href='widget_fontButton.html' class='nav-link '>Fontbutton</a><a href='widget_frame.html' class='nav-link '>Frame</a><a href='widget_glArea.html' class='nav-link '>Glarea</a><a href='widget_grid.html' class='nav-link '>Grid</a><a href='widget_gridView.html' class='nav-link '>Gridview</a><a href='widget_headerBar.html' class='nav-link '>Headerbar</a><a href='widget_image.html' class='nav-link '>Image</a><a href='widget_infoBar.html' class='nav-link '>Infobar</a><a href='widget_label.html' class='nav-link '>Label</a><a href='widget_levelBar.html' class='nav-link '>Levelbar</a><a href='widget_linkButton.html' class='nav-link '>Linkbutton</a><a href='widget_listBox.html' class='nav-link '>Listbox</a><a href='widget_listItem.html' class='nav-link '>Listitem</a><a href='widget_listView.html' class='nav-link '>Listview</a><a href='widget_menu.html' class='nav-link '>Menu</a><a href='widget_menuBar.html' class='nav-link '>Menubar</a><a href='widget_menuButton.html' class='nav-link '>Menubutton</a><a href='widget_menuItem.html' class='nav-link '>Menuitem</a><a href='widget_notebook.html' class='nav-link '>Notebook</a><a href='widget_overlay.html' class='nav-link '>Overlay</a><a href='widget_paned.html' class='nav-link '>Paned</a><a href='widget_passwordEntry.html' class='nav-link '>Passwordentry</a><a href='widget_picture.html' class='nav-link '>Picture</a><a href='widget_popover.html' class='nav-link '>Popover</a><a href='widget_printOperation.html' class='nav-link '>Printoperation</a><a href='widget_progressBar.html' class='nav-link '>Progressbar</a><a href='widget_revealer.html' class='nav-link '>Revealer</a><a href='widget_scale.html' class='nav-link '>Scale</a><a href='widget_scrolledWindow.html' class='nav-link '>Scrolledwindow</a><a href='widget_searchBar.html' class='nav-link '>Searchbar</a><a href='widget_searchEntry.html' class='nav-link '>Searchentry</a><a href='widget_selectionModel.html' class='nav-link '>Selectionmodel</a><a href='widget_separator.html' class='nav-link '>Separator</a><a href='widget_shortcutsWindow.html' class='nav-link '>Shortcutswindow</a><a href='widget_sourceView.html' class='nav-link '>Sourceview</a><a href='widget_spinButton.html' class='nav-link '>Spinbutton</a><a href='widget_spinner.html' class='nav-link '>Spinner</a><a href='widget_stack.html' class='nav-link '>Stack</a><a href='widget_stackSwitcher.html' class='nav-link '>Stackswitcher</a><a href='widget_switch.html' class='nav-link '>Switch</a><a href='widget_terminal.html' class='nav-link '>Terminal</a><div class='sidebar-submenu-container'><a href='widget_text.html' class='nav-link '>Text</a></div><a href='widget_toggleButton.html' class='nav-link '>Togglebutton</a><a href='widget_treeExpander.html' class='nav-link '>Treeexpander</a><a href='widget_video.html' class='nav-link '>Video</a><a href='widget_webView.html' class='nav-link '>Webview</a><a href='widget_window.html' class='nav-link '>Window</a></details><details class='sidebar-section' ><summary>Commands</summary><a href='reference.html#assets' class='nav-link'>assets</a><a href='reference.html#clipboard' class='nav-link'>clipboard</a><a href='reference.html#commands' class='nav-link'>commands</a><a href='reference.html#css' class='nav-link'>css</a><a href='reference.html#init' class='nav-link'>init</a><a href='reference.html#mainLoop' class='nav-link'>mainLoop</a><a href='reference.html#monitors' class='nav-link'>monitors</a><a href='reference.html#selection' class='nav-link'>selection</a><a href='reference.html#signalEmit' class='nav-link'>signalEmit</a><a href='reference.html#update' class='nav-link'>update</a><a href='reference.html#version' class='nav-link'>version</a><a href='reference.html#widgets' class='nav-link'>widgets</a></details><details class='sidebar-section' open><summary>Guides</summary><a href='markup.html' class='nav-link '>Pango Markup Strings</a><a href='binding.html' class='nav-link active'>MVC &amp; Data Binding</a><a href='styling.html' class='nav-link '>Styling &amp; CSS</a><a href='accessibility.html' class='nav-link '>Accessibility &amp; A11y</a><a href='multimedia.html' class='nav-link '>Multimedia & Graphics</a><a href='dnd.html' class='nav-link '>Drag and Drop (DnD)</a><a href='lint.html' class='nav-link '>Linting &amp; Debugging</a><a href='ai.html' class='nav-link '>AI Assisted Development</a></details></nav></aside><main>
+    <h1>MVC &amp; Data Binding</h1>
+    <p>Gtk4Tcl provides a powerful <strong>Model-View-Controller (MVC)</strong> mechanism through the <code>gcl::bind</code> command. This allows you to link a Tcl variable (the Model) to a container widget (the View), ensuring the UI automatically updates whenever the data changes.</p>
+    
+    <div class='widget-card'>
+        <h2>Simple List Binding</h2>
+        <p>By default, binding a list of strings to a container (like a <code>listBox</code> or <code>box</code>) creates a series of <code>label</code> widgets.</p>
+        <pre><code class='language-tcl'>set fruits {Apple Banana Cherry}
+set lb [gcl::listBox]
+
+# Link the variable to the listbox
+gcl::bind fruits $lb
+
+# Updating the variable automatically refreshes the UI
+lappend fruits "Dragonfruit"</code></pre>
+    </div>
+
+    <div class='widget-card'>
+        <h2>Template Binding (Custom Rows)</h2>
+        <p>For more complex data, you can provide a <strong>template script</strong> (a Tcl lambda). This script is called for each item in the list and should return a widget command.</p>
+        <pre><code class='language-tcl'>set users {
+    {name "Alice" role "Admin"}
+    {name "Bob" role "User"}
+}
+
+set vbox [gcl::vBox -spacing 10]
+
+# Custom template to create a themed row for each user
+gcl::bind users $vbox {{data} {
+    set row [gcl::hBox -spacing 10]
+    $row add [gcl::label -text [dict get $data name] -style "label { font-weight: bold; }"]
+    $row add [gcl::label -text "([dict get $data role])" -opacity 0.6]
+    return $row
+}}</code></pre>
+    </div>
+
+    <div class='widget-card'>
+        <h2>Supported Containers</h2>
+        <p>The <code>gcl::bind</code> command can be used with any container widget that supports the <code>add</code> and <code>clear</code> commands, including:</p>
+        <ul>
+            <li><code>Box</code> (Horizontal and Vertical)</li>
+            <li><code>ListBox</code></li>
+            <li><code>FlowBox</code></li>
+            <li><code>Stack</code></li>
+            <li><code>ActionBar</code></li>
+        </ul>
+    </div>
+
+    <div class='widget-card'>
+        <h2>Virtualized Lists (ColumnView &amp; ListView)</h2>
+        <p>For large datasets (10,000+ rows), standard binding can become slow. Gtk4Tcl provides virtualized widgets that only create UI elements for rows currently visible on screen.</p>
+        <pre><code class='language-tcl'># 1. Create a data store
+set store [gcl::listStore]
+$store append {Record 1}
+$store append {Record 2}
+
+# 2. Wrap in a selection model
+set sel [gcl::selectionModel $store single]
+
+# 3. Create the view
+set cv [gcl::columnView -model $sel]
+$cv addColumn "Data" -setup { gcl::label } -bind { %W configure -text [lindex %v 0] }</code></pre>
+        <p>See the <strong>ColumnView</strong> and <strong>ListView</strong> reference pages for more details on optimized factories.</p>
+    </div>
+
+    <div class='widget-card'>
+        <h2>Performance Considerations</h2>
+        <p>While <code>gcl::bind</code> is convenient for small lists, it performs a full UI refresh when data changes. For high-performance needs, always prefer <strong>listStore</strong> with <strong>columnView</strong>.</p>
+    </div>
+</main></div></body></html>

@@ -1,0 +1,32 @@
+# Doxyfile for Gtk4Tcl
+PROJECT_NAME           = "Gtk4Tcl"
+OUTPUT_DIRECTORY       = devdocs
+GENERATE_LATEX         = NO
+GENERATE_MAN           = NO
+GENERATE_RTF           = NO
+CASE_SENSE_NAMES       = NO
+INPUT                  = /home/wjgiddings/Gtk4Tcl/build/doc_src
+FILE_PATTERNS          = *.c *.tcl
+RECURSIVE              = YES
+EXTENSION_MAPPING      = tcl=C
+OPTIMIZE_OUTPUT_FOR_C  = YES
+EXTRACT_ALL            = YES
+EXTRACT_STATIC         = YES
+
+# Extraction
+MARKDOWN_SUPPORT       = YES
+AUTOLINK_SUPPORT       = YES
+
+# Graphviz / Callgraphs
+HAVE_DOT               = YES
+CALL_GRAPH             = YES
+CALLER_GRAPH           = YES
+DOT_PATH               = /usr/bin/dot
+DOT_GRAPH_MAX_NODES    = 100
+
+# HTML Output
+GENERATE_HTML          = YES
+HTML_OUTPUT            = .
+HTML_EXTRA_STYLESHEET  =
+DISABLE_INDEX          = NO
+GENERATE_TREEVIEW      = YES

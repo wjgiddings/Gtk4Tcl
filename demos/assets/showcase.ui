@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+  <object class="GtkWindow" id="window">
+    <property name="title">Gtk4Tcl Builder Showcase</property>
+    <property name="default-width">450</property>
+    <property name="default-height">400</property>
+    
+    <child type="titlebar">
+      <object class="GtkHeaderBar" id="header">
+        <child type="start">
+          <object class="GtkButton" id="btn_refresh">
+            <property name="icon-name">view-refresh-symbolic</property>
+            <property name="tooltip-text">Reset UI</property>
+            <signal name="clicked" handler="on_reset"/>
+          </object>
+        </child>
+        <child type="end">
+          <object class="GtkButton" id="btn_exit">
+            <property name="label">Quit</property>
+            <style>
+              <class name="destructive-action"/>
+            </style>
+            <signal name="clicked" handler="exit"/>
+          </object>
+        </child>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkBox">
+        <property name="orientation">vertical</property>
+        <property name="spacing">15</property>
+        <property name="margin-top">20</property>
+        <property name="margin-bottom">20</property>
+        <property name="margin-start">20</property>
+        <property name="margin-end">20</property>
+
+        <child>
+          <object class="GtkLabel">
+            <property name="label">Interactive Component Grid</property>
+            <style>
+              <class name="title-2"/>
+            </style>
+          </object>
+        </child>
+
+        <child>
+          <object class="GtkGrid">
+            <property name="row-spacing">10</property>
+            <property name="column-spacing">15</property>
+            
+            <!-- Row 0 -->
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Master Switch:</property>
+                <property name="xalign">1</property>
+                <layout>
+                  <property name="column">0</property>
+                  <property name="row">0</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkSwitch" id="main_switch">
+                <property name="active">TRUE</property>
+                <signal name="state-set" handler="on_switch_toggle"/>
+                <layout>
+                  <property name="column">1</property>
+                  <property name="row">0</property>
+                </layout>
+              </object>
+            </child>
+
+            <!-- Row 1 -->
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Control Intensity:</property>
+                <property name="xalign">1</property>
+                <layout>
+                  <property name="column">0</property>
+                  <property name="row">1</property>
+                </layout>
+              </object>
+            </child>
+            <child>
+              <object class="GtkScale" id="intensity_scale">
+                <property name="adjustment">
+                  <object class="GtkAdjustment">
+                    <property name="upper">100</property>
+                    <property name="step-increment">1</property>
+                  </object>
+                </property>
+                <property name="hexpand">TRUE</property>
+                <property name="draw-value">FALSE</property>
+                <signal name="value-changed" handler="on_scale_changed"/>
+                <layout>
+                  <property name="column">1</property>
+                  <property name="row">1</property>
+                </layout>
+              </object>
+            </child>
+
+            <!-- Row 2 -->
+            <child>
+              <object class="GtkProgressBar" id="progress_bar">
+                <property name="hexpand">TRUE</property>
+                <property name="show-text">TRUE</property>
+                <layout>
+                  <property name="column">0</property>
+                  <property name="row">2</property>
+                  <property name="column-span">2</property>
+                </layout>
+              </object>
+            </child>
+
+            <!-- Row 3 -->
+            <child>
+              <object class="GtkEntry" id="status_entry">
+                <property name="placeholder-text">Enter custom status...</property>
+                <signal name="changed" handler="on_entry_changed"/>
+                <layout>
+                  <property name="column">0</property>
+                  <property name="row">3</property>
+                  <property name="column-span">2</property>
+                </layout>
+              </object>
+            </child>
+          </object>
+        </child>
+
+        <child>
+          <object class="GtkLabel" id="status_label">
+            <property name="label">System Ready</property>
+            <style>
+              <class name="caption"/>
+            </style>
+          </object>
+        </child>
+
+        <child>
+          <object class="GtkSpinner" id="busy_spinner">
+            <property name="halign">center</property>
+          </object>
+        </child>
+      </object>
+    </child>
+  </object>
+</interface>
