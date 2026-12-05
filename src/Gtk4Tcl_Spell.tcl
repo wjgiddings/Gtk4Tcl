@@ -101,7 +101,7 @@ namespace eval gcl {
         variable enchant_dict
         if {$enchant_dict == 0} { spell_init }
         if {$enchant_dict == 0} { return 1 }
-        set res [gtk_ffi::call enchant_dict_check int pointer $enchant_dict string $word int -1]
+        set res [gtk_ffi::call enchant_dict_check int pointer $enchant_dict string $word ssize -1]
         return [expr {$res == 0}]
     }
 
@@ -112,7 +112,7 @@ namespace eval gcl {
         if {$enchant_dict == 0} { return {} }
         
         set count_ptr [gcl::malloc 8]
-        set suggest_list [gtk_ffi::call enchant_dict_suggest pointer pointer $enchant_dict string $word int -1 pointer $count_ptr]
+        set suggest_list [gtk_ffi::call enchant_dict_suggest pointer pointer $enchant_dict string $word ssize -1 pointer $count_ptr]
         gcl::free $count_ptr
         
         if {$suggest_list == 0} { return {} }
@@ -135,7 +135,7 @@ namespace eval gcl {
         variable enchant_dict
         if {$enchant_dict == 0} { spell_init }
         if {$enchant_dict == 0} { return }
-        gtk_ffi::call enchant_dict_add void pointer $enchant_dict string $word int -1
+        gtk_ffi::call enchant_dict_add void pointer $enchant_dict string $word ssize -1
     }
 
     ## @brief Ignores a word for the active session.
@@ -143,7 +143,7 @@ namespace eval gcl {
         variable enchant_dict
         if {$enchant_dict == 0} { spell_init }
         if {$enchant_dict == 0} { return }
-        gtk_ffi::call enchant_dict_add_to_session void pointer $enchant_dict string $word int -1
+        gtk_ffi::call enchant_dict_add_to_session void pointer $enchant_dict string $word ssize -1
     }
 
     ## @brief Loads a custom Personal Word List (PWL) dictionary.

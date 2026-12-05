@@ -1155,7 +1155,7 @@ namespace eval gcl {
                     -gtk-icon-transform: scale(1.4);
                 }
                 "
-                gtk_ffi::call gtk_css_provider_load_from_data void pointer $css_provider string $css_data int -1
+                gtk_ffi::call gtk_css_provider_load_from_data void pointer $css_provider string $css_data ssize -1
                 set display [gtk_ffi::call gdk_display_get_default pointer]
                 gtk_ffi::call gtk_style_context_add_provider_for_display void pointer $display pointer $css_provider int 800
                 set ::gcl::fold_engine::css_loaded 1

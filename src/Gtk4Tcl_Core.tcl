@@ -1231,7 +1231,7 @@ namespace eval gcl {
                             }
                             set provider [gtk_ffi::call gtk_css_provider_new pointer]
                             if {$provider != 0} {
-                                gtk_ffi::call gtk_css_provider_load_from_data void pointer $provider string $css int -1
+                                gtk_ffi::call gtk_css_provider_load_from_data void pointer $provider string $css ssize -1
                                 gtk_ffi::call gtk_style_context_add_provider void pointer $context pointer $provider int 600
                                 set ::gcl::label_angle_provider($ptr) $provider
                             }
@@ -3260,7 +3260,7 @@ namespace eval gcl {
         set ::gcl::widget_css($ptr) $css
         set provider [gtk_ffi::call gtk_css_provider_new pointer]
         if {$provider == 0} { return }
-        gtk_ffi::call gtk_css_provider_load_from_data void pointer $provider string $css int -1
+        gtk_ffi::call gtk_css_provider_load_from_data void pointer $provider string $css ssize -1
         set context [gtk_ffi::call gtk_widget_get_style_context pointer pointer $ptr]
         if {$context != 0} {
             if {[info exists ::gcl::widget_provider($ptr)]} {
@@ -3289,7 +3289,7 @@ namespace eval gcl {
         set css [gcl::flatten_css $css]
         
         set provider [gtk_ffi::call gtk_css_provider_new pointer]
-        gtk_ffi::call gtk_css_provider_load_from_data void pointer $provider string $css int -1
+        gtk_ffi::call gtk_css_provider_load_from_data void pointer $provider string $css ssize -1
         if {$display != 0 && $provider != 0} {
             gtk_ffi::call gtk_style_context_add_provider_for_display void pointer $display pointer $provider int 600
             set global_css_provider $provider
@@ -3696,7 +3696,7 @@ namespace eval gcl {
             gtk_ffi::builder_set_tcl_scope $ptr $prefix
         }
         set err_ptr [gcl::malloc 8]; # GError**
-        gtk_ffi::call gtk_builder_add_from_string int pointer $ptr string $xml int -1 pointer $err_ptr
+        gtk_ffi::call gtk_builder_add_from_string int pointer $ptr string $xml ssize -1 pointer $err_ptr
         gcl::free $err_ptr
         
         set objects [gtk_ffi::builder_get_objects $ptr]; set res_dict {}
