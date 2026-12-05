@@ -40,39 +40,20 @@ set css {
 
 # --- Data Models ---
 
-# 1. Organization Hierarchy
-set tree_root [gcl::listStore]
-$tree_root append {"Engineering" "dept"}
-$tree_root append {"Sales" "dept"}
-$tree_root append {"Marketing" "dept"}
+# 1. Organization Hierarchy (using the canonical high-level gcl::tree megawidget)
+set org_tree [gcl::tree -autoexpand 1]
+set eng [$org_tree add "Engineering" "dept"]
+set sales [$org_tree add "Sales" "dept"]
+set marketing [$org_tree add "Marketing" "dept"]
 
-proc expand_org {item} {
-    set data [gcl::_cv_get_data $item]
-    lassign $data name type
-    
-    if {$type eq "dept"} {
-        set sub [gcl::listStore]
-        if {$name eq "Engineering"} {
-            $sub append {"Frontend Team" "team"}
-            $sub append {"Backend Team" "team"}
-        } elseif {$name eq "Sales"} {
-            $sub append {"Direct Sales" "team"}
-            $sub append {"Channel Sales" "team"}
-        }
-        return [$sub pointer]
-    }
-    
-    if {$type eq "team"} {
-        set sub [gcl::listStore]
-        $sub append {"Alice (Lead)" "employee"}
-        $sub append {"Bob" "employee"}
-        return [$sub pointer]
-    }
-    return 0
-}
+set fe [$org_tree add -under $eng "Frontend Team" "team"]
+set be [$org_tree add -under $eng "Backend Team" "team"]
 
-set org_model [gcl::treeListModel $tree_root expand_org -autoexpand 1]
-set org_selection [gcl::selectionModel $org_model single]
+$org_tree add -under $fe "Alice (Lead)" "employee"
+$org_tree add -under $fe "Bob" "employee"
+
+set ds [$org_tree add -under $sales "Direct Sales" "team"]
+set cs [$org_tree add -under $sales "Channel Sales" "team"]
 
 # 2. File System Model (Simulated)
 set file_root [gcl::listStore]
@@ -133,7 +114,8 @@ $root_box add $stack -expand 1 -fill 1
 set page1 [gcl::box -orientation vertical -spacing 10 -classes "main-content"]
 $page1 add [gcl::label -text "Company Hierarchy" -classes "header-text"]
 set scr1 [gcl::scrolledWindow -hexpand 1 -vexpand 1]
-set cv1 [gcl::columnView -model $org_selection -hexpand 1 -vexpand 1]
+set cv1 [gcl::columnView -hexpand 1 -vexpand 1]
+$org_tree attach $cv1
 $cv1 addColumn "Entity" -expand 1 -setup {
     set box [gcl::box -orientation horizontal -spacing 8]
     set img [gcl::image -iconName "folder-symbolic"]

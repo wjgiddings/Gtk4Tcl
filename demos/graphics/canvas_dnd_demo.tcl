@@ -6,65 +6,138 @@ package require Gtk4Tcl
 
 gcl::init
 
+# Modern dark mode styling for the window and components
 set css {
-    window { background-color: #1a1a1a; }
-    .title { color: #ffffff; font-size: 24px; font-weight: bold; margin-bottom: 20px; }
+    window {
+        background-color: #1e1e24;
+    }
+    .title {
+        color: #ffffff;
+        font-family: "Outfit", "Inter", sans-serif;
+        font-size: 24px;
+        font-weight: 800;
+        margin-bottom: 4px;
+    }
+    .subtitle {
+        color: #a0a0b0;
+        font-family: "Inter", sans-serif;
+        font-size: 14px;
+        margin-bottom: 20px;
+    }
+    .status-label {
+        color: #818cf8;
+        font-family: "Inter", sans-serif;
+        font-size: 15px;
+        font-weight: 600;
+    }
 }
 
-set win [gcl::window -title "Canvas Drag and Drop" -width 600 -height 500 -style $css -onClose {exit}]
-set vbox [gcl::box -orientation vertical -spacing 20 -style "padding: 30px;"]
+# Create Window and layout
+set win [gcl::window -title "Canvas Drag & Drop Demo" -width 620 -height 560 -style $css -onClose {exit}]
+set vbox [gcl::box -orientation vertical -spacing 10 -style "padding: 30px;"]
 $win add $vbox
 
-$vbox add [gcl::label -text "Canvas Item-Based DnD" -styleClass "title"]
+# Header
+$vbox add [gcl::label -text "Canvas Drag & Drop" -styleClass "title"]
+$vbox add [gcl::label -text "Drag colored shapes into the target receptacle to transfer data." -styleClass "subtitle"]
 
-set can [gcl::canvas -width 500 -height 300 -style "background: #2d2d2d; border-radius: 12px; border: 2px solid #444;"]
+# Canvas setup
+set can [gcl::canvas -width 560 -height 320 -style "background: #121214; border-radius: 16px; border: 2px solid #2d2d34;"]
 $vbox add $can
 
-# 1. Setup DnD for the Canvas
-# Use the high-level API to enable DnD
+# Enable drag/drop capabilities on the canvas
 $can dndSource {copy}
-set dt [$can dndTarget {copy move} {text/plain}]
+set target [$can dndTarget {copy move} {text/plain}]
 
-# Add debug logging for drag acceptance
-$dt configure -onEnter { puts "DEBUG: Drag entered Canvas"; return 2 }
-$dt configure -onMotion { return 2 }
-
-# 2. Create Items
-set rect [$can create rect 50 50 150 150 -fill "#e74c3c" -outline "#c0392b" -width 3 -tags {draggable}]
-set oval [$can create oval 250 50 350 150 -fill "#3498db" -outline "#2980b9" -width 3 -tags {droppable}]
-
-# 3. Add Labels inside items for clarity
-$can create text 100 100 -text "DRAG ME" -fill "white" -font "Sans Bold 10"
-$can create text 300 100 -text "DROP HERE" -fill "white" -font "Sans Bold 10" -tags {dropLabel}
-
-# 4. Implement Item-Based Bindings
-
-# Draggable Rect
-$can bind $rect <Drag> {
-    puts "DEBUG: Drag started from Rect %id"
-    return [gtk_ffi::content_provider_new_for_bytes "text/plain" "Hello from Rect!"]
+# Visual indicators of drag over status
+$target configure -onEnter {
+    # Optional: could trigger visual change when drag enters the canvas bounds
+    return 2
+}
+$target configure -onMotion {
+    return 2
 }
 
-# Droppable Oval
-$can bind $oval <Drop> {
-    puts "DEBUG: Received '%v' on Oval %id"
-    $can itemconfigure %id -fill "#2ecc71"
-    # Update the label (heuristic: it's the 4th item or tagged)
-    $can itemconfigure dropLabel -text "RECEIVED!"
+# Define color palette
+set colRed    "#ef4444" ;# Red source
+set colOrange "#f97316" ;# Orange source
+set colPurple "#a855f7" ;# Purple source
+set colTarget "#1e293b" ;# Receptacle default (slate-800)
+set colText   "#f8fafc"
+
+# Create Receptacle (Target circle)
+set receptacle [$can create oval 360 80 480 200 -fill $colTarget -outline "#38bdf8" -width 4 -tags {target}]
+set targetText [$can create text 420 140 -text "DROP ZONE" -fill "#38bdf8" -font "Sans Bold 11" -tags {target_label}]
+
+# Create visual guide using the new 'arrow' canvas item type
+set guideArrow [$can create arrow 280 140 340 140 -outline "#64748b" -width 4 -arrowshape {14 10 3}]
+set guideLabel [$can create text 310 120 -text "DRAG" -fill "#64748b" -font "Sans Bold 8"]
+
+# Create Draggable Items (Sources)
+set itemRed    [$can create rect 60 60 140 140 -fill $colRed -outline "#b91c1c" -width 2 -tags {draggable}]
+set labelRed   [$can create text 100 100 -text "RED" -fill $colText -font "Sans Bold 10"]
+
+set itemOrange [$can create rect 180 60 260 140 -fill $colOrange -outline "#c2410c" -width 2 -tags {draggable}]
+set labelOrange [$can create text 220 100 -text "ORANGE" -fill $colText -font "Sans Bold 10"]
+
+set itemPurple [$can create rect 120 180 200 260 -fill $colPurple -outline "#7e22ce" -width 2 -tags {draggable}]
+set labelPurple [$can create text 160 220 -text "PURPLE" -fill $colText -font "Sans Bold 10"]
+
+# Bindings for dragging the rects
+$can bind $itemRed <Drag> {
+    return [gtk_ffi::content_provider_new_for_bytes "text/plain" "Red Item dropped!"]
+}
+$can bind $itemOrange <Drag> {
+    return [gtk_ffi::content_provider_new_for_bytes "text/plain" "Orange Item dropped!"]
+}
+$can bind $itemPurple <Drag> {
+    return [gtk_ffi::content_provider_new_for_bytes "text/plain" "Purple Item dropped!"]
+}
+
+# Bindings for receiving the drop on the receptacle
+$can bind $receptacle <Drop> {
+    set dropVal "%v"
+    
+    # Visual transition: animate color change depending on the payload
+    set newFill "#1e293b"
+    if {[string match "*Red*" $dropVal]} {
+        set newFill "#ef4444"
+    } elseif {[string match "*Orange*" $dropVal]} {
+        set newFill "#f97316"
+    } elseif {[string match "*Purple*" $dropVal]} {
+        set newFill "#a855f7"
+    }
+    
+    # Update receptacle item styling and text
+    $can itemconfigure %id -fill $newFill -outline "#10b981"
+    $can itemconfigure target_label -text "RECEIVED!" -fill "#10b981"
+    
+    # Update status widget
+    statusLabel configure -text "Success: $dropVal"
+    
+    # Reset target back to normal state after a delay
+    after 1500 [list resetReceptacle $can %id]
+    
     return 1
 }
 
-# General Canvas Drop (if nothing else hit)
-$can bind all <Drop> {
-    puts "DEBUG: Global Drop at %x %y val=%v"
-    if {[string match "Hello from Rect*" {%v}]} {
-        $can create oval [expr {%x - 20}] [expr {%y - 20}] [expr {%x + 20}] [expr {%y + 20}] -fill yellow -outline black
-        return 1
+# Helper to reset target style
+proc resetReceptacle {can targetId} {
+    if {[info commands $can] ne ""} {
+        $can itemconfigure $targetId -fill "#1e293b" -outline "#38bdf8"
+        $can itemconfigure target_label -text "DROP ZONE" -fill "#38bdf8"
     }
-    return 0
 }
 
-$vbox add [gcl::label -text "Drag the RED square onto the BLUE circle." -style "color: #888;"]
+# Status section
+set statusBox [gcl::box -orientation horizontal -spacing 10 -style "margin-top: 10px;"]
+$vbox add $statusBox
+$statusBox add [gcl::label -text "Status:" -style "color: #64748b; font-family: Inter, sans-serif; font-size: 15px;"]
+
+set statusLabel [gcl::label -text "Idle" -styleClass "status-label"]
+$statusBox add $statusLabel
+# Bind the global status command name for accessibility in callback namespace
+interp alias {} statusLabel {} $statusLabel
 
 $win show
 gcl::mainLoop

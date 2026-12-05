@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<style-scheme id="gcl-neon-dark" _name="Neon Dark" version="1.0">
+  <author>Gtk4Tcl Project</author>
+  <_description>Vibrant high-contrast dark theme</_description>
+
+  <metadata>
+    <property name="variant">dark</property>
+  </metadata>
+
+  <!-- Named colour aliases -->
+  <color name="bg"               value="#000000"/>
+  <color name="fg"               value="#ffffff"/>
+  <color name="selection_bg"     value="#404040"/>
+  <color name="selection_fg"     value="#8000ff"/>
+  <color name="current_line_bg"  value="#333300"/>
+  <color name="current_line_fg"  value="#0080c0"/>
+  <color name="margin_bg"        value="#404040"/>
+  <color name="margin_fg"        value="#e4e4e4"/>
+  <color name="comment"          value="#00ffff"/>
+  <color name="keyword"          value="#ff6600"/>
+  <color name="string"           value="#66ff00"/>
+  <color name="number"           value="#ccff33"/>
+  <color name="operator"         value="#ffcc00"/>
+  <color name="preprocessor"     value="#edf8f9"/>
+  <color name="brace_good"       value="#ffff00"/>
+  <color name="brace_bad"        value="#ff00ff"/>
+  <color name="error"            value="#ff80c0"/>
+
+  <!-- Global editor colours -->
+  <style name="text"                  foreground="fg" background="bg"/>
+  <style name="cursor"                foreground="#ffffff"/>
+  <style name="selection"             foreground="selection_fg" background="selection_bg"/>
+  <style name="current-line"          foreground="current_line_fg" background="current_line_bg"/>
+  <style name="line-numbers"          foreground="margin_fg" background="margin_bg"/>
+  <style name="current-line-number"   foreground="margin_fg" background="margin_bg" bold="true"/>
+  <style name="bracket-match"         foreground="brace_good" bold="true"/>
+  <style name="bracket-mismatch"      foreground="brace_bad" bold="true"/>
+
+  <!-- Syntax colours -->
+  <style name="def:comment"           foreground="comment"/>
+  <style name="def:string"            foreground="string"/>
+  <style name="def:keyword"           foreground="keyword" bold="true"/>
+  <style name="def:statement"         foreground="keyword" bold="true"/>
+  <style name="def:number"            foreground="number"/>
+  <style name="def:type"              foreground="fg" bold="true"/>
+  <style name="def:identifier"        foreground="fg"/>
+  <style name="def:preprocessor"      foreground="preprocessor"/>
+  <style name="def:operator"          foreground="operator"/>
+  <style name="def:error"             foreground="error" background="bg"/>
+  <style name="def:warning"           foreground="error"/>
+
+</style-scheme>

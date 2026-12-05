@@ -29,6 +29,9 @@ Every widget instance command created in Gtk4Tcl automatically inherits the **Un
 | `cget` | `-option` | Value | Retrieves the active value of a single configuration property.<br>`set state [$widget cget -visible]` |
 | `show` | None | None | Realizes the widget and makes it visible in the UI hierarchy.<br>`.win show` |
 | `hide` | None | None | Minimizes or obscures the widget by removing its visible state.<br>`.win.banner hide` |
+| `focus` | None | None | Programmatically requests input focus for this widget.<br>`.win.btn focus` |
+| `width` | None | Int | Returns the allocated width of the widget in pixels.<br>`set w [.win.btn width]` |
+| `height` | None | Int | Returns the allocated height of the widget in pixels.<br>`set h [.win.btn height]` |
 | `destroy` | None | None | Recursively unrefs the widget's C-structure and destroys the Tcl command.<br>`.win.btn destroy` |
 | `pointer` | None | Pointer (Dec) | Returns the raw decimal C pointer address of the GObject instance.<br>`set ptr [.win pointer]` |
 | `type` | None | String | Returns the GObject type name resolved by the GTK4 runtime.<br>`puts [.win type]` (Returns `GtkWindow`) |
@@ -179,10 +182,14 @@ Two-dimensional structural layout manager utilizing grid cell anchors.
 Resizable split pane containing two child viewports separated by a user-sliding divider handle.
 *   **Options**:
     *   `-orientation` (`orientation enum`): Set to `horizontal` or `vertical`.
+    *   `-shrinkStartChild` (`bool`): Prevent or allow the start pane to shrink below its minimum requested size.
+    *   `-shrinkEndChild` (`bool`): Prevent or allow the end pane to shrink below its minimum requested size.
 *   **Subcommands**:
     *   `set_start_child` / `set_end_child` `widgetCmd`: Sets the split panel children.
     *   `get_start_child` / `get_end_child`: Retrieves current child paths.
     *   `set_resize_start_child` / `set_resize_end_child` `bool`: Sets container resizing boundaries.
+    *   `set_shrink_start_child` / `set_shrink_end_child` `bool`: Sets container shrinking boundaries.
+    *   `get_shrink_start_child` / `get_shrink_end_child`: Retrieves current shrinking boundary policies.
 
 #### `gcl::overlay`
 Layer container placing auxiliary elements (e.g. badges, warning badges, or indicators) on top of primary views.
@@ -218,6 +225,7 @@ Card-style container where only a single child layout page is shown at a time (w
     *   `-transitionDuration` (`transition-duration uint`): Page animation duration.
 *   **Subcommands**:
     *   `add widgetCmd ?name? ?title?`: Packed page assignments.
+    *   `showChild widgetCmd`: Switches the active visible page to the specified child widget.
 
 #### `gcl::stackSwitcher`
 A button list linked to a stack widget, automatically generating tabs/buttons to control active stack pages.
@@ -259,6 +267,9 @@ Dynamic, scrolling viewport frame.
     *   `-minContentWidth` / `-minContentHeight` (`int`): Base layout boundaries.
     *   `-maxContentWidth` / `-maxContentHeight` (`int`): Maximum scroll coordinate borders.
     *   `-child` (`child widget`): Inner child widget.
+*   **Subcommands**:
+    *   `getVScroll` / `getHScroll`: Returns a dict containing the scrollbar's `value`, `page_size`, and `upper` bound natively.
+    *   `setVScroll value` / `setHScroll value`: Sets the native scrollbar adjustment to the specified value.
 
 #### `gcl::notebook`
 Tabbed container layout.
@@ -267,6 +278,7 @@ Tabbed container layout.
     *   `-showTabs` (`show-tabs bool`): Toggles structural tab list visibility.
     *   `-tabPos` (`tab-pos enum`): Sets tab margins (`top`, `bottom`, `left`, `right`).
 *   **Subcommands**:
+    *   `tabLabel widgetCmd text`: Dynamically updates the text of a specific child tab's label.
     *   `addPage widgetCmd labelCmd`: Appends a page with custom label widget.
     *   `append-page` / `prepend-page` `widgetCmd labelCmd`
     *   `removePage index`: Deletes page at specific layout index.
@@ -288,6 +300,7 @@ All widgets (unless explicitly documented otherwise) inherit the options defined
 | Option | Mapping | Type | Purpose |
 | :--- | :--- | :--- | :--- |
 | `-onRightClick` | `special on_right_click` | Script | Triggers callback when widget is right-clicked. |
+| `-onKeyPress` | `special on_key_press` | Script | Triggers callback when a key is pressed while the widget has focus. |
 | `-data` | `special data` | String | Auxiliary developer metadata carrier (queried via `%d`). |
 | `-opacity` | `property opacity` | Double | Alpha transparency opacity (range: `0.0` to `1.0`). |
 | `-visible` | `property visible` | Bool | Toggles layout display node visibility. |
@@ -357,6 +370,7 @@ Click action button that presents popup popover menus when triggered.
 Styled text label block.
 *   **Options**:
     *   `-text` / `-label` / `-markup` (`string`): Target display text.
+    *   `-angle` (`special label_angle float`): Clockwise rotation angle of the label in degrees (e.g. `90`, `180`, `270`, or `0` to restore standard horizontal rendering).
     *   `-useMarkup` (`property use-markup bool`): Toggle Pango HTML-like styling parser.
     *   `-wrap` (`property wrap bool`): Enables coordinate boundary text wrapping.
     *   `-wrapMode` (`property wrap-mode enum`): Wrap alignment rules (`word`, `char`, `word-char`).
@@ -368,6 +382,9 @@ Styled text label block.
     ```tcl
     set ::appState "Processing Coordinates..."
     gcl::label .status -useMarkup 1 -variable ::appState
+
+    # Vertical strip / sidebar docking toggle label:
+    gcl::label .vstrip -text "DICTIONARY" -angle 90
     ```
 
 #### `gcl::editableLabel`
@@ -427,12 +444,12 @@ Modern virtual list selection dropdown.
     *   `-onChanged` (`signal notify::selected {}`): Triggers when selection changes.
 *   **Subcommands**:
     *   `get`: Returns the selected index integer.
-    *   `get_selected_string`: Returns the active selected list option text string.
+    *   `getSelectedString`: Returns the active selected list option text string (also `get_selected_string` / `get`).
 *   **Code Example**:
     ```tcl
     gcl::dropDown .opts -items [list "Red" "Green" "Blue"]
     .opts attach notify::selected {
-        puts "User selected: [.opts get_selected_string]"
+        puts "User selected: [.opts getSelectedString]"
     }
     ```
 
@@ -614,7 +631,7 @@ High performance vector drawing engine built directly on the Cairo vector drawin
         *   `line` (options: `-stroke`, `-strokeWidth`)
         *   `path` (options: `-fill`, `-stroke`, `-strokeWidth`): SVG-like path descriptions.
         *   `bspline` (options: `-stroke`, `-strokeWidth`): Smooth control-point cubic curves.
-        *   `text` (options: `-fill`, `-text`, `-font`): Stylized Pango text coordinates.
+        *   `text` (options: `-fill`, `-text` (supports Pango markup), `-font`): Stylized Pango text coordinates.
     *   `coords ID coordList`: Updates coordinates for specific shape ID.
     *   `itemConfigure ID ?option value ...?`: Updates shape visual styles.
     *   `itemCget ID -option`: Queries active shape attribute.
@@ -793,3 +810,85 @@ Integrates a dynamic validation run. It scans active configurations and options 
     package require Gtk4Tcl
     gcl::lint
     ```
+
+### 7.4 HTML-Style Data Tables (`gcl::table`)
+`gcl::table` provides a performant, hardware-accelerated grid optimized for tabular data and HTML-style layouts (supporting row/col spanning).
+
+*   **Constructors**:
+    *   `gcl::table ?options?`
+*   **Properties**:
+    *   `-border` (integer): Table border width.
+    *   `-cellpadding` (integer): Cell padding in pixels.
+    *   `-onCellSelected` (script): Binds a Tcl script to be executed when a cell is clicked. Substitutes `%r` for row, `%c` for column.
+*   **Methods**:
+    *   `addRow`: Appends a new row to the table, returning a `table_row` object.
+    *   `getHandle`: Returns the raw FFI pointer to the widget.
+    *   `pointer`: Returns the raw FFI pointer to the widget. (Alias for getHandle)
+    *   `bindCellEdited script`: Binds a Tcl script to be executed when a cell is edited. The script can use `%r`, `%c`, and `%t` to substitute the row, column, and new text respectively.
+    *   `set row_idx col_idx text`: Sets the plain text of a cell.
+    *   `set_text row_idx col_idx text`: Sets the plain text of a cell. (Alias for set)
+    *   `set_raw_text row_idx col_idx text`: Sets the raw internal text for the cell, primarily for the inline editor.
+    *   `setMarkup row_idx col_idx markup`: Sets the Pango markup text of a cell.
+    *   `setImage row_idx col_idx filepath`: Dynamically changes a cell's contents to an image.
+    *   `removeRow row_idx`: Removes a row from the table and shifts subsequent rows up.
+    *   `clear ?-clearHeaders?`: Clears all data rows from the table. If -clearHeaders is specified, also removes header rows.
+    *   `setHeaderRows rows`: Configures how many top rows are locked as headers and immune to normal clear operations.
+*   **`table_row` Methods**:
+    *   `addCell ?options?`: Adds a cell to the row.
+        *   `-text` (string): Text content for the cell.
+        *   `-background` (string): Hex color code for cell background.
+        *   `-colspan` (integer): Column span.
+        *   `-image` (string): File path to an image to render in the cell.
+*   **Code Example**:
+    ```tcl
+    set table [gcl::table -border 1 -cellpadding 8]
+    set row [$table addRow]
+    $row addCell -text "Hello" -background "#EEEEEE"
+    ```
+
+### 7.5 Split-Action Megawidget (`gcl::actionButton`)
+`gcl::actionButton` is an object-oriented composite megawidget (`::gcl::oo::actionButton`) providing a split-action primary button adjacent to a popover dropdown action selector. It supports semantic GTK CSS node classes, layout controls, component introspection, and text-only actions.
+
+*   **Constructors**:
+    *   `gcl::actionButton ?options?`
+*   **Properties**:
+    *   `-actionMap` (dict): Dictionary mapping action keys to item specifications (`label`, `icon`, `tooltip`, `action`).
+    *   `-selected` (string): The key of the currently active action item.
+    *   `-styleClass` (string / list): CSS class(es) added to the root container box.
+    *   `-cssClasses` (list): Full list of CSS classes applied to the root container box (preserving `.action-button`).
+    *   `-buttonStyleClass` (string / list): CSS class(es) applied to the primary action button (`actionBtn`).
+    *   `-dropdownStyleClass` (string / list): CSS class(es) applied to the dropdown menu button (`dropdownBtn`).
+    *   `-dropdownHasFrame` (boolean): Controls `gtk_menu_button_set_has_frame`. Defaults to `0` (frameless) to avoid double borders.
+    *   `-spacing` (integer): Horizontal spacing in pixels between the action button and dropdown button (default: `1`).
+    *   `-popoverStyleClass` (string / list): CSS class(es) applied to the popover contents container.
+    *   `-flat` (boolean): Convenience flag to automatically apply flat styling (`.flat`) to both buttons (default: `0`).
+*   **Semantic CSS Nodes**:
+    *   `.action-button`: Root container `gcl::box`.
+    *   `.action-button-main`: Primary action `gcl::button`.
+    *   `.action-button-dropdown`: Dropdown `gcl::menuButton`.
+    *   `.action-button-popover`: Dropdown `gcl::popover` and inner container box.
+*   **Subcommands**:
+    *   `configure ?opt val ...?`: Updates options at runtime.
+    *   `cget -option`: Retrieves current option value.
+    *   `execute`: Programmatically invokes the callback script for the currently selected action.
+    *   `component <name>`: Returns the internal child widget command handle (`root`, `actionBtn`, `dropdownBtn`, `popover`, `popoverBox`).
+*   **Code Example (Mixed Icons & Text-Only Actions)**:
+    ```tcl
+    set exportMap [dict create \
+        "png" [dict create label "Export PNG" icon "image-x-generic-symbolic" tooltip "Raster image" action { export_img png }] \
+        "svg" [dict create label "Export SVG" icon "image-missing-symbolic"   tooltip "Vector image" action { export_img svg }] \
+        "pdf" [dict create label "Export PDF" icon ""                         tooltip "PDF document" action { export_img pdf }] \
+    ]
+
+    set actBtn [gcl::actionButton \
+        -actionMap $exportMap \
+        -selected "png" \
+        -buttonStyleClass "suggested-action" \
+        -dropdownStyleClass "suggested-action" \
+        -dropdownHasFrame 0 \
+        -spacing 1]
+    
+    # Query primary button handle
+    set mainBtn [$actBtn component actionBtn]
+    ```
+

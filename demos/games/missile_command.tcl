@@ -147,8 +147,7 @@ proc update_game {args} {
         lassign $m mid hid x1 y1 x2 y2 cx cy speed type tid tx ty
         set dist [expr {sqrt(($tx-$cx)**2 + ($ty-$cy)**2)}]
         if {$dist < 6} {
-            $::canvas delete $hid
-            $::canvas itemconfigure $mid -outline "#f9e2af" -width 1 ;# Use -outline for trace
+            $::canvas delete $hid; $::canvas delete $mid
             if {$type eq "city"} {
                 set c [lindex $::cities $tid]; if {[lindex $c 3]} { lset ::cities $tid 3 0; $::canvas delete [lindex $c 0]; play_sound "city" }
             } else { lset ::silos $tid 3 0 }
@@ -160,8 +159,7 @@ proc update_game {args} {
             set hit 0; foreach ex $::explosions {
                 lassign $ex eid exy ey r mr state
                 if {[expr {sqrt(($cx-$exy)**2 + ($cy-$ey)**2)}] < $r} { 
-                    $::canvas delete $hid; set hit 1; incr ::score 25
-                    $::canvas itemconfigure $mid -outline "#f9e2af" -width 1 ;# Use -outline
+                    $::canvas delete $hid; $::canvas delete $mid; set hit 1; incr ::score 25
                     break 
                 }
             }

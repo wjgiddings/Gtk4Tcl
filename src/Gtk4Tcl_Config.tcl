@@ -1,31 +1,20 @@
 # Gtk4Tcl - A modern GTK4 bridge for Tcl.
-# Copyright 2026 William Giddings <gtk4tcl@gmail.com>
-# 
-# This program is free software; you can redistribute it and/or modify
-# it under the terms of the GNU General Public License as published by
-# the Free Software Foundation; either version 3 of the License, or
-# (at your option) any later version.
-# 
-# This program is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
-# 
-# You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
-# MA 02110-1301, USA.
+# Copyright (C) 2026 by William Giddings <gtk4tcl@gmail.com>
+#
+# Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted.
+#
+# THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 #REF: Gtk4Tcl_Config.tcl
 namespace eval gcl {
     # --- Metadata ---
-    variable LIBRARY_VERSION "1.1.0"
+    variable LIBRARY_VERSION "1.2.4"
     variable assetsPath
     dict set assetsPath pictures [file join [file dirname [info script]] .. demos assets]
 
     # --- Constants & Maps ---
     variable policy_map
-    dict set policy_map always 0; dict set policy_map automatic 1; dict set policy_map never 2
+    dict set policy_map always 0; dict set policy_map automatic 1; dict set policy_map never 2; dict set policy_map external 3
 
     variable orientation_map
     dict set orientation_map horizontal 0; dict set orientation_map vertical 1
@@ -115,13 +104,74 @@ namespace eval gcl {
         global,clipboard "Accesses and manipulates the standard system clipboard."
         global,selection "Accesses, manipulates, or monitors the primary highlighted text selection."
         global,dialog "Displays a high-level message dialog with a custom title, child widget, or text."
+        global,registerAction "Registers a named GAction on a window and binds a Tcl callback script to it. The action is addressable as win.<name> in menus and keyboard shortcuts."
+        global,bindShortcut "Binds a keyboard shortcut (e.g. <Control>s) to a registered GAction."
+        global,showShortcutsDialog "Shows an auto-generated keyboard shortcuts dialog."
+        global,log "Configures or queries global logging and message suppression options."
+        global,screenshot "Captures a widget screenshot and returns a file path, base64 data, or GdkTexture pointer."
+        global,unref "Explicitly decrements the reference count of a GObject (e.g. GdkTexture) to free its memory."
+        global,register_uri_scheme "Registers an in-process custom URI scheme handler (e.g. 'app://') with WebKit, allowing Tcl to serve local assets without CORS restrictions. The callback receives the request pointer and returns a two-element list: [list mime_type payload]."
+        global,uri_scheme_request_get_uri "Returns the full URI of a WebKitURISchemeRequest."
+        global,uri_scheme_request_get_path "Returns the path component of a WebKitURISchemeRequest."
+        global,uri_scheme_request_get_scheme "Returns the scheme name of a WebKitURISchemeRequest."
+        global,uri_scheme_request_get_web_view "Returns the webView pointer associated with a WebKitURISchemeRequest."
+        global,uri_scheme_request_finish "Finishes a WebKitURISchemeRequest with a mime-type string and data payload."
         
         colorDialog "A high-level dialog for picking colors, supporting various color spaces and alpha transparency."
         colorDialog,-withAlpha "Whether the color dialog supports alpha (transparency) selection."
+        colorDialog,-title "The title of the color selection dialog."
+        colorDialog,-modal "Whether the color selection dialog is modal."
         colorDialogButton "A button that displays the current color and opens a GtkColorDialog when clicked."
         colorDialogButton,-dialog "The GtkColorDialog object associated with this button."
         colorDialogButton,-rgba "The current color in RGBA format."
+        
+        fixed "A layout container widget that allows placing and moving child widgets at absolute coordinates."
+        fixed,put "Places a child widget at the specified absolute x and y coordinates."
+        fixed,move "Moves an existing child widget to new absolute x and y coordinates."
+        fixed,remove "Removes a child widget from the layout container."
+        stackSidebar "A widget that displays a sidebar with buttons to select active pages of a associated GtkStack."
+        stackSidebar,-stack "The GtkStack widget associated with this sidebar."
+        scrollbar "A scrollbar widget that can be used to control scrollable viewports or adjust values."
+        scrollbar,-orientation "The orientation of the scrollbar (horizontal or vertical)."
+        scrollbar,-adjustment "The adjustment object mapping the scrollbar range."
+        viewport "A viewport container widget that provides a scrollable view window for widgets without native scrolling."
+        viewport,-child "The child widget contained within the viewport."
+        viewport,-hadjustment "The horizontal adjustment object."
+        viewport,-vadjustment "The vertical adjustment object."
+        viewport,-scroll-to-focus "Whether the viewport should automatically scroll to focused child widgets."
+        shortcutLabel "A display widget that formats and displays keyboard accelerators."
+        shortcutLabel,-accelerator "The accelerator keys sequence string (e.g. '<Control><Alt>t')."
+        shortcutLabel,-disabledText "The text displayed when the shortcut is disabled."
+        windowControls "A widget that displays the standard window decoration close/minimize/maximize buttons."
+        windowControls,-decoration "The CSD button decoration layout string."
+        windowControls,-empty "Whether the controls are hidden/empty."
+        windowHandle "A drag-handle container widget that allows users to move top-level windows."
+        windowHandle,-child "The child widget inside the drag window handle."
+        fontDialog "A modern dialog object for selecting system fonts."
+        fontDialog,-title "The title of the font selection dialog."
+        fontDialog,-modal "Whether the font dialog is modal."
+        fontDialog,-language "The language tag for font filtering and preview."
+        fontDialog,-filter "Custom font filter object."
+        fontDialogButton "A button that displays the selected font and opens a GtkFontDialog when clicked."
+        fontDialogButton,-dialog "The GtkFontDialog object associated with this button."
+        fontDialogButton,-font "The current selected font description string."
+        fontDialogButton,-fontDesc "The current selected font description string or pointer."
+        fontDialogButton,-features "The OpenType layout features specification string."
+        fontDialogButton,-fontFeatures "The OpenType layout features specification string."
+        fontDialogButton,-language "The language tag for font filtering and preview."
+        fontDialogButton,-useFont "Whether to style the button text with the selected font."
+        fontDialogButton,-useSize "Whether to scale the button text with the selected font size."
+        fontDialogButton,-onChanged "Callback script executed when the font is changed."
+        mediaControls "A playback control overlay panel for controlling media streams."
+        mediaControls,-mediaStream "The GtkMediaStream object associated with the controls."
+        lockButton "A button that handles policy locks and permission states."
+        lockButton,-permission "The GPermission object associated with the lock button."
+        graphicsOffload "A performance container widget that offloads rendering of its child to a hardware compositor overlay."
+        graphicsOffload,-child "The child widget to offload."
+        graphicsOffload,-enabled "Whether hardware offloading is enabled."
+
         universal,add "Adds a child widget to this container."
+        menu,add "Adds an item or submenu to the menu. Use -type section to group items and automatically render separator lines."
         universal,child "Returns the child widget at a given position or all children."
         universal,clear "Removes all child widgets from this container."
         universal,configure "Changes one or more widget options at runtime."
@@ -140,7 +190,10 @@ namespace eval gcl {
         universal,getItem "Retrieves an item from a list or tree model."
         universal,export "Exports the widget state or data."
         universal,add_css_class "Adds a CSS class to the widget."
+        universal,addCssClass "Adds a CSS class to the widget. Alias for add_css_class."
         universal,remove_css_class "Removes a CSS class from the widget."
+        universal,removeCssClass "Removes a CSS class from the widget. Alias for remove_css_class."
+        universal,signalConnect "Connects a GTK signal to a Tcl callback. Alias for signal_connect."
         universal,tick "Adds a frame-clock tick callback for animations."
 
         common,-data "User-defined string or list associated with the widget. Useful for storing context."
@@ -157,8 +210,7 @@ namespace eval gcl {
         common,-focusable "Whether the widget is capable of being focused (0 or 1)."
         common,-focusOnClick "Whether the widget should grab focus when clicked."
         common,-receivesDefault "Whether the widget becomes the default when focused."
-        common,-tooltipMarkup "Tooltip text supporting Pango markup."
-        common,-tooltipText "Plain text tooltip."
+        common,-tooltip "Tooltip text (Pango markup supported)."
         common,-halign "Horizontal alignment (fill, start, center, end, baseline)."
         common,-valign "Vertical alignment (fill, start, center, end, baseline)."
         common,-hexpand "Whether the widget expands horizontally."
@@ -169,6 +221,12 @@ namespace eval gcl {
         common,-cssClasses "A list of CSS classes to apply to the widget."
         common,-styleClass "Adds a single CSS class to the widget for styling."
         common,-canTarget "Whether the widget can be a target for pointer events (0 or 1)."
+        common,-width "The preferred or default width of the widget in pixels."
+        common,-height "The preferred or default height of the widget in pixels."
+        common,-defaultWidth "The default or requested width of the widget in pixels. Synonym for -width."
+        common,-defaultHeight "The default or requested height of the widget in pixels. Synonym for -height."
+        common,-widthGroup "Name of the horizontal size group for width synchronization across widgets."
+        common,-heightGroup "Name of the vertical size group for height synchronization across widgets."
         
         video "A widget for playing video files."
         video,-file "Path to the video file to load."
@@ -200,12 +258,23 @@ namespace eval gcl {
         webView "A widget for displaying web content using WebKitGTK."
         webView,-uri "The URI of the web page to load."
         webView,-zoomLevel "The zoom level of the web content."
+        webView,-backgroundColor "The background color of the webView, supporting hex, rgb/rgba strings (e.g. 'rgba(0,0,0,0)' for transparency to eliminate the initial white flash)."
+        webView,-developerExtras "Whether developer extras and web inspector tools are enabled (bool)."
+        webView,-onConsoleMessage "Callback invoked when a JavaScript console message or runtime error occurs.\nArguments received: level (log|warn|error|info|debug), message, line, source."
         webView,loadUri "Loads a specific URI into the webView."
         webView,loadHtml "Loads HTML content into the webView."
         webView,reload "Reloads the current page."
         webView,stop "Stops loading the current page."
         webView,goBack "Navigates back in the history."
         webView,goForward "Navigates forward in the history."
+        webView,addMessageHandler "Registers a Tcl callback for a WebKit user message handler (Javascript to Tcl)."
+        webView,evaluate "Executes Javascript code in the context of the webView (fire-and-forget)."
+        webView,evaluateWithResult "Evaluates JavaScript code in the webView and retrieves the result string. When invoked without a callback, evaluates synchronously and returns the string result. When invoked with a callback script, evaluates asynchronously and dispatches the result to the callback."
+        webView,inspect "Opens and presents the WebKit Web Inspector developer tools for the webView."
+        webView,showInspector "Alias for inspect. Displays the WebKit Web Inspector."
+        webView,closeInspector "Closes the WebKit Web Inspector."
+        webView,setBackgroundColor "Sets the background color of the webView using a CSS/GdkRGBA color string."
+        webView,getBackgroundColor "Returns the current background color of the webView as an rgba string."
         webView,-onLoadChanged "Callback executed when the page load status changes.\nSubstitutions: %W (widget), %w (window), %v (status: 0:started, 1:redirected, 2:committed, 3:finished)."
         webView,-onContextMenu "Callback executed when a context menu is about to be shown.\nSubstitutions: %W (widget), %0 (menu), %1 (event), %2 (hit_test)."
 
@@ -214,16 +283,21 @@ namespace eval gcl {
         picture,-keepAspectRatio "Whether to preserve the image aspect ratio when resizing."
         picture,-canShrink "Whether the picture can be made smaller than its natural size."
         picture,-contentFit "Sets how the content is fit to the widget (0: fill, 1: contain, 2: cover, 3: scale-down, 4: none)."
+        picture,-paintable "The GdkPaintable object (e.g. GdkTexture pointer) to display."
         
         searchEntry "A text entry widget designed for searching."
         searchEntry,-onSearchChanged "Callback executed when the search text changes.\nSubstitutions: %W (widget), %w (window), %v (text), %d (data)."
         searchEntry,-onActivate "Callback executed when the Enter key is pressed.\nSubstitutions: %W (widget), %w (window), %d (data)."
+        searchEntry,-placeholder "Placeholder text to display when the search entry is empty."
+        searchEntry,-onChanged "Callback script executed when the search text changes.\nSubstitutions: %W (widget), %w (window), %v (text), %d (data)."
+        searchEntry,-variable "Tcl variable to bind to the search entry's text content."
         
         passwordEntry "A text entry widget designed for password input."
         passwordEntry,-showPeekIcon "Whether to show an icon that toggles password visibility."
         passwordEntry,-peek "Whether to show an icon that toggles password visibility. Alias for -showPeekIcon."
         passwordEntry,-icon "Whether to show an icon that toggles password visibility. Alias for -showPeekIcon."
-        passwordEntry,-onActivate "Callback executed when the Enter key is pressed."
+        passwordEntry,-onActivate "Callback executed when the Enter key is pressed.\nSubstitutions: %W (widget), %w (window), %d (data)."
+        passwordEntry,-onChanged "Callback script executed when the password text changes.\nSubstitutions: %W (widget), %w (window), %v (text), %d (data)."
         
         levelBar "A widget that displays a value as a colored bar."
         levelBar,-value "The current value of the level bar."
@@ -272,9 +346,12 @@ namespace eval gcl {
         fileDialog,-initialName "The suggested filename to show."
         fileDialog,-initialFolder "The folder to open the dialog in."
         fileDialog,-initialFile "The specific file to pre-select."
+        fileDialog,-action "The action to perform (open|save|selectFolder)."
+        fileDialog,-parent "The parent window for the file dialog."
         
         sourceView "A code editor widget with syntax highlighting."
         sourceView,-showLineNumbers "Whether to display line numbers."
+        sourceView,-showLineMarks "Whether to display line marks (folding, bookmarks)."
         sourceView,-highlightCurrentLine "Whether to highlight the current line."
         sourceView,-autoIndent "Whether to automatically indent new lines."
         sourceView,loadLanguage "Loads syntax highlighting for a specific language (e.g., 'tcl')."
@@ -288,6 +365,85 @@ namespace eval gcl {
         sourceView,-smartHomeEnd "How the Home and End keys behave (0: disabled, 1: after, 2: before, 3: always)."
         sourceView,-scheme "The name of the syntax highlighting color scheme."
         sourceView,-language "The name of the programming language for syntax highlighting."
+        sourceView,-spaceDraw "Whether to enable visual drawing/rendering of whitespace characters."
+        sourceView,spaceDrawer "Controls visual rendering of whitespace characters (e.g., spaces, tabs, newlines)."
+        sourceView,spaceDrawer,enable "Enables (1) or disables (0) the space drawer matrix."
+        sourceView,spaceDrawer,set "Sets which whitespace types to draw at specific locations. Args: locations types"
+        
+        sourceMap "A visual overview map widget for a GtkSourceView."
+        sourceMap,-view "The GtkSourceView widget that this map displays an overview of."
+        
+        sourceView,gutter "Access or manage gutter renderers for the left or right side gutter. Args: ?left|right? ?get|insert|remove|reorder? ..."
+        sourceView,gutter,insert "Insert a gutter renderer. Supports creating renderers inline or inserting pre-created ones.<br/>Syntax:<br/>1. Create inline: <code>$view gutter [left|right] insert [text|pixbuf] ?priority? ?options?</code> (returns the created renderer command name)<br/>2. Insert pre-created: <code>$view gutter [left|right] insert $renderer_cmd ?priority?</code>"
+        sourceView,gutter,remove "Remove a gutter renderer. Args: renderer"
+        sourceView,gutter,reorder "Reorder a gutter renderer to a new priority. Args: renderer priority"
+        sourceView,gutter,get "Retrieves the GtkSourceGutter object for the specified side (left or right). Args: ?side?"
+        sourceView,search,settings "Returns the GtkSourceSearchSettings object associated with the view."
+        sourceView,search,context "Returns the GtkSourceSearchContext object associated with the view."
+        sourceView,search,configure "Configures option values on the search settings object."
+        sourceView,search,cget "Queries option values from the search settings object."
+        sourceView,search,forward "Performs a forward search from the specified start index. Args: start ?matchStartVar? ?matchEndVar? ?hasWrappedVar?"
+        sourceView,search,backward "Performs a backward search from the specified start index. Args: start ?matchStartVar? ?matchEndVar? ?hasWrappedVar?"
+        sourceView,search,replace "Replaces the currently matched text in the search context. Args: replacementText"
+        sourceView,search,replace_all "Replaces all matched occurrences of the search query in the view. Args: replacementText"
+        sourceView,search,count "Returns the total number of search matches found in the document."
+        sourceView,search,position "Returns the 1-based index position of the current search match."
+        sourceView,erase "Deletes a range of text from the buffer (alias for text,erase). Args: start end"
+
+        gutterRendererPixbuf "A gutter renderer that displays an icon or pixbuf per line."
+        gutterRendererPixbuf,-iconName "The named icon to display in the gutter (e.g. 'bookmark-new-symbolic')."
+        gutterRendererPixbuf,-xpad "Horizontal padding around the icon."
+        gutterRendererPixbuf,-ypad "Vertical padding around the icon."
+        gutterRendererPixbuf,-xalign "Horizontal alignment of the icon within the cell (0.0-1.0)."
+        gutterRendererPixbuf,-yalign "Vertical alignment of the icon within the cell (0.0-1.0)."
+        gutterRendererPixbuf,-alignmentMode "Alignment mode: cell, first, or last."
+        gutterRendererPixbuf,-onQueryData "Script called per visible line to update the icon. Substitutions: %R=renderer %L=line_number."
+
+        gutterRendererText "A gutter renderer that displays text or Pango markup per line."
+        gutterRendererText,-text "Plain text string to display in the gutter."
+        gutterRendererText,-markup "Pango markup string to display in the gutter."
+        gutterRendererText,-xpad "Horizontal padding around the text."
+        gutterRendererText,-ypad "Vertical padding around the text."
+        gutterRendererText,-xalign "Horizontal alignment of the text within the cell (0.0-1.0)."
+        gutterRendererText,-yalign "Vertical alignment of the text within the cell (0.0-1.0)."
+        gutterRendererText,-alignmentMode "Alignment mode: cell, first, or last."
+        gutterRendererText,-onQueryData "Script called per visible line to update the text. Substitutions: %R=renderer %L=line_number."
+        
+        sourceSearchSettings "Search settings for GtkSourceView."
+        sourceSearchSettings,-searchText "The text to search for."
+        sourceSearchSettings,-caseSensitive "Whether search is case-sensitive."
+        sourceSearchSettings,-atWordBoundaries "Whether search matches only whole words."
+        sourceSearchSettings,-wrapAround "Whether search wraps around the buffer."
+        sourceSearchSettings,-regexEnabled "Whether search pattern is interpreted as a regular expression."
+        
+        sourceSearchContext "Search context linking a GtkSourceBuffer and GtkSourceSearchSettings."
+        sourceSearchContext,-buffer "The GtkSourceBuffer to search in."
+        sourceSearchContext,-settings "The GtkSourceSearchSettings to use."
+        sourceSearchContext,-highlight "Whether to highlight search occurrences in the view."
+        sourceSearchContext,forward "Performs a forward search on the context. Args: start ?matchStartVar? ?matchEndVar? ?hasWrappedVar?"
+        sourceSearchContext,backward "Performs a backward search on the context. Args: start ?matchStartVar? ?matchEndVar? ?hasWrappedVar?"
+        sourceSearchContext,replace "Replaces the current search match in the context. Args: replacementText"
+        sourceSearchContext,replace_all "Replaces all occurrences in the search context. Args: replacementText"
+        sourceSearchContext,getOccurrencesCount "Returns the number of occurrences found in the search context."
+        sourceSearchContext,getOccurrencePosition "Returns the position of the occurrence."
+
+        sourceFile "Represents a file loaded into a GtkSourceBuffer."
+        sourceFile,-path "The path to the file on disk."
+        sourceFile,encoding "Returns the detected character encoding of the loaded file."
+        sourceFile,newline "Returns the detected newline type of the loaded file (lf, cr, or crlf)."
+
+        sourceFileLoader "Asynchronously loads a GtkSourceFile into a GtkSourceBuffer."
+        sourceFileLoader,-buffer "The GtkSourceView/Buffer command to load into."
+        sourceFileLoader,-file "The GtkSourceFile command object containing the file details."
+        sourceFileLoader,load "Triggers the async load operation. Args: -onCompleted script"
+
+        sourceFileSaver "Asynchronously saves a GtkSourceBuffer to a GtkSourceFile."
+        sourceFileSaver,-buffer "The GtkSourceView/Buffer command to save."
+        sourceFileSaver,-file "The GtkSourceFile command object to save to."
+        sourceFileSaver,-encoding "Pointer to GtkSourceEncoding to use (or empty/0 for default)."
+        sourceFileSaver,-newlineType "Newline type: 0 (LF), 1 (CR), 2 (CRLF)."
+        sourceFileSaver,-flags "Save flags."
+        sourceFileSaver,save "Triggers the async save operation. Args: -onCompleted script"
         
         global,builder "Loads UI definitions from GtkBuilder XML strings or files."
         builder,-xml "A string containing the GtkBuilder XML definition."
@@ -296,6 +452,7 @@ namespace eval gcl {
         builder,-connectSignals "If set, signal handlers in the XML are automatically connected to Tcl procedures of the same name."
         fileDialog,open "Opens the file selection dialog. Options: -parent, -callback."
         fileDialog,save "Opens the file save dialog. Options: -parent, -callback."
+        fileDialog,selectFolder "Opens the folder selection dialog. Options: -parent, -callback."
         
         common,-accessibleLabel "The label used by assistive technologies (ARIA label)."
         common,-accessibleDescription "A detailed description for assistive technologies (ARIA description)."
@@ -309,6 +466,8 @@ namespace eval gcl {
         common,-vexpand "Whether the widget should expand vertically to fill available space."
         common,-name "The CSS name of the widget, used for targeted styling."
         common,-tooltip "Sets the text to be displayed when the mouse hovers over the widget."
+        common,-widthGroup "Name of the horizontal size group for width synchronization across widgets."
+        common,-heightGroup "Name of the vertical size group for height synchronization across widgets."
         common,-editable "Whether the widget content can be edited by the user."
         common,-text "The primary text content or label of the widget."
         common,-variable "The name of a Tcl variable to synchronize with the widget state or content."
@@ -327,6 +486,7 @@ namespace eval gcl {
         common,-cursorVisible "Whether the insertion cursor is visible."
         common,-wrapMode "The line wrapping mode: none (default), char, word, or wordChar."
         common,-useMarkup "Whether the widget interprets Pango markup tags for rich text display."
+        common,-useMarkdown "Whether the widget interprets Markdown syntax for rich text display."
         common,-onRealize "Callback executed when the widget is realized.\nSubstitutions: %W (widget), %w (window)."
         common,-onUnrealize "Callback executed when the widget is unrealized.\nSubstitutions: %W (widget), %w (window)."
         common,-onMap "Callback executed when the widget is mapped to the screen.\nSubstitutions: %W (widget), %w (window)."
@@ -379,6 +539,8 @@ namespace eval gcl {
         common,-widthRequest "The minimum width the widget should request in the layout (pixels)."
         common,-heightRequest "The minimum height the widget should request in the layout (pixels)."
         common,-onRightClick "Callback executed when the widget is right-clicked.\nSubstitutions: %W (widget), %w (window), %x (x position), %y (y position), %d (data)."
+        common,-onButtonPress "Callback executed when a mouse button is pressed on the widget.\nSubstitutions: %W (widget), %x (x position), %y (y position), %w (width), %H (height), %b (button), %d (data)."
+        common,-onButtonRelease "Callback executed when a mouse button is released on the widget.\nSubstitutions: %W (widget), %x (x position), %y (y position), %w (width), %H (height), %b (button), %d (data)."
         common,parent "Returns the Tcl command of the parent widget."
         common,pointer "Returns the internal C pointer to the GTK widget."
         common,type "Returns the widget type name (e.g., 'window', 'button')."
@@ -399,11 +561,35 @@ namespace eval gcl {
         window,beep "Emits a short system beep associated with the window."
         window,defaultSize "Sets the default (initial) size of the window as {width height}."
         window,remove "Removes the child widget from the window container."
+        window,-title "The title of the window."
+        window,-x "The default horizontal position of the window."
+        window,-y "The default vertical position of the window."
+        window,-width "The default/initial width of the window."
+        window,-height "The default/initial height of the window."
+        window,-defaultWidth "The default/initial width of the window. Synonym for -width."
+        window,-defaultHeight "The default/initial height of the window. Synonym for -height."
+        window,-defaultSize "Initial size of the window as a list {width height}."
+        window,-resizable "Whether the window is resizable by the user (0 or 1)."
+        window,-modal "Whether the window is modal (0 or 1)."
+        window,-decorated "Whether the window has standard window decorations (border, titlebar) (0 or 1)."
+        window,-maximized "Whether the window is maximized initially (0 or 1)."
+        window,-fullscreen "Whether the window is fullscreen initially (0 or 1)."
+        window,-transient "The transient parent window for this window."
+        window,-destroyWithParent "Whether to destroy this window when its parent is destroyed."
+        window,-onRealize "Callback script executed when the window is realized.\nSubstitutions: %W (widget), %w (window)."
+        window,-onMap "Callback script executed when the window is mapped/shown.\nSubstitutions: %W (widget), %w (window)."
+        window,-onUnmap "Callback script executed when the window is unmapped/hidden.\nSubstitutions: %W (widget), %w (window)."
+        window,-child "The child widget contained in the window."
+        window,-geometry "The initial geometry of the window in standard format."
+        window,-setSize "Sets the size of the window. Args: {width height}."
+        window,-monitor "The monitor number on which to place the window."
+        window,-titlebar "The custom widget to use as the window title bar."
+        window,-useHeaderBar "Whether to use a custom header bar instead of default window title bar."
         window,-headerBar "A gcl::headerBar object to be used as the window's custom title bar (Client-Side Decorations)."
-        window,-onDestroy "Callback executed when the window is destroyed."
-        window,-onClose "Callback executed when the window close request is issued."
-        window,-onDelete "Alias for -onClose."
-        window,-onShow "Alias for -onMap."
+        window,-onDestroy "Callback executed when the window is destroyed.\nSubstitutions: %W (widget), %w (window)."
+        window,-onClose "Callback executed when the window close request is issued.\nSubstitutions: %W (widget), %w (window)."
+        window,-onDelete "Alias for -onClose.\nSubstitutions: %W (widget), %w (window)."
+        window,-onShow "Alias for -onMap.\nSubstitutions: %W (widget), %w (window)."
         window,-hasToplevelFocus "Read-only. Whether the window currently has the keyboard focus."
         window,-screen "The GdkDisplay object associated with the window."
         window,-deletable "Whether the window can be closed by the user."
@@ -413,18 +599,26 @@ namespace eval gcl {
         window,-focusVisible "Whether the focus rectangle is currently visible."
         
         button "A simple push-button widget that emits a signal when clicked."
+        button,-text "The text label to display on the button. Alias for -label."
+        button,-label "The text label to display on the button."
         button,-onClicked "The Tcl script to execute when the button is pressed.\nSubstitutions: %W (widget), %w (window), %v (value), %d (data)."
         button,-iconName "The name of a themed icon to display on the button."
         button,-align "Horizontal alignment of the button content (0: start, 1: end, 2: center, 3: fill)."
         button,-useUnderline "Whether to use an underscore in the text as a mnemonic."
         button,-hasFrame "Whether the button has a visible border or frame (0 or 1)."
         button,-canShrink "Whether the button can be shrunk smaller than its natural size."
+        button,-child "The widget to display inside the button."
         
         checkButton "A check button widget (toggle)."
+        checkButton,-text "The text label to display next to the check button. Alias for -label."
+        checkButton,-label "The text label to display next to the check button."
+        checkButton,-variable "Tcl variable to bind to the check button's checked state."
+        checkButton,-onValue "The value to set the bind variable to when the button is checked. Defaults to 1."
         checkButton,-active "Whether the button is checked (1 or 0)."
         checkButton,-useMarkup "Whether the label text contains Pango markup."
         checkButton,-useUnderline "Whether to use an underscore in the label as a mnemonic."
         checkButton,-inconsistent "Whether the check button is in an inconsistent (tri-state) mode."
+        checkButton,-drawIndicator "Whether to display the check box or radio indicator icon."
         checkButton,-group "Associates this check button with another to form a radio group."
         checkButton,-sensitive "Whether the widget responds to input."
         checkButton,-visible "Whether the widget is currently visible."
@@ -445,12 +639,15 @@ namespace eval gcl {
         checkButton,-normalBackgroundColor "The background color in normal state (RGBA)."
         checkButton,-prelightBackgroundColor "The background color when the mouse hovers over the button (RGBA)."
         checkButton,-baseFont "The font description string for the button text."
-        checkButton,-onButtonPress "Callback executed when a mouse button is pressed."
-        checkButton,-onButtonRelease "Callback executed when a mouse button is released."
-        checkButton,-onPopupMenu "Callback executed when the context menu is requested."
+        checkButton,-onButtonPress "Callback executed when a mouse button is pressed.\nSubstitutions: %W (widget), %x (x position), %y (y position), %w (width), %H (height), %b (button), %d (data)."
+        checkButton,-onButtonRelease "Callback executed when a mouse button is released.\nSubstitutions: %W (widget), %x (x position), %y (y position), %w (width), %H (height), %b (button), %d (data)."
+        checkButton,-onPopupMenu "Callback executed when the context menu is requested.\nSubstitutions: %W (widget), %w (window), %d (data)."
         checkButton,-data "User-defined data associated with the widget."
         
         toggleButton "A button that maintains an 'ON' or 'OFF' state (checked/unchecked)."
+        toggleButton,-text "The text label to display on the toggle button. Alias for -label."
+        toggleButton,-variable "Tcl variable to bind to the toggle button's toggled state."
+        toggleButton,-value "The current state value (0 or 1) of the toggle button."
         toggleButton,-active "Whether the button is currently in the 'ON' state."
         toggleButton,-iconName "The name of a themed icon to display on the button."
         toggleButton,-onValue "The value assigned to the variable when active (default: 1)."
@@ -462,14 +659,21 @@ namespace eval gcl {
         menuButton,-iconName "The icon to display on the button."
         menuButton,-popover "The gcl::popover or widget to display when the button is clicked."
         menuButton,-direction "The direction in which the popover should be opened."
+        menuButton,-model "The menu model (gcl::menu) containing the options for the menu button."
+        menuButton,-hasFrame "Whether the button has a visible border or frame (0 or 1)."
         
         label "A widget that displays a limited amount of read-only text."
+        label,-text "The text of the label. Alias for -label."
+        label,-label "The text of the label."
+        label,-variable "Tcl variable to bind to the label's text."
+        label,-wrapMode "The wrap mode (none, char, word, word-char) if line wrapping is enabled."
         label,-useUnderline "Whether to use underlines in the label for mnemonics."
         label,-mnemonicWidget "The widget that should be focused when the mnemonic is activated."
         label,-justify "The alignment of the lines in the text of the label (left, right, center)."
         label,-wrap "Whether the text in the label should wrap if it exceeds the widget width."
         label,-align "The horizontal alignment of the text (left, right, center)."
         label,-useMarkup "Whether the label should interpret Pango markup tags."
+        label,-useMarkdown "Whether the label interprets and renders Markdown syntax (headings, bold, italic, inline code, and tables). When enabled, markdown tables are rendered using Unicode box-drawing characters in a monospace font. Use with the 'set' subcommand or -text option. (0 or 1)"
         label,-selectable "Whether the user can select and copy the label text."
         label,-ellipsize "Where to ellipsize the text if it is too long (0: none, 1: start, 2: middle, 3: end)."
         label,-maxWidthChars "The desired maximum width of the label, in characters."
@@ -477,8 +681,15 @@ namespace eval gcl {
         label,-xalign "The horizontal alignment of the label text (0.0 to 1.0)."
         label,-yalign "The vertical alignment of the label text (0.0 to 1.0)."
         label,-markup "Sets the label text from a Pango markup string."
+        label,-angle "Specifies the clockwise rotation angle of the label in degrees."
         
         entry "A single-line text entry widget."
+        entry,-text "The text value contained in the entry. Alias for -value."
+        entry,-placeholder "Placeholder text to display when the entry is empty."
+        entry,-onActivate "Callback script executed when the user presses Enter in the entry.\nSubstitutions: %W (widget), %w (window), %d (data)."
+        entry,-editable "Whether the entry content can be edited by the user."
+        entry,-variable "Tcl variable to bind to the entry's text content."
+        entry,-onChanged "Callback script executed when the text inside the entry changes.\nSubstitutions: %W (widget), %w (window), %v (text), %d (data)."
         entry,-visibility "Whether the entry displays characters or masking symbols (e.g. for passwords)."
         entry,-maxLength "The maximum number of characters allowed in the entry."
         entry,-activatesDefault "Whether pressing Enter activates the window's default button."
@@ -509,10 +720,41 @@ namespace eval gcl {
         
         comboBox "A widget that allows selecting an item from a list."
         comboBox,-active "The index of the currently active item."
+        comboBox,-onChanged "Callback script executed when the active item in the combo box changes.\nSubstitutions: %W (widget), %w (window), %d (data)."
+        comboBox,-variable "Tcl variable to bind to the combo box's active item index."
         dropDown "A modern selection widget that displays a list of items in a popover (GTK4 replacement for ComboBox)."
         dropDown,-selected "The index of the currently selected item."
         dropDown,-enableSearch "Whether to show a search entry in the popover."
-        dropDown,-onChanged "Callback executed when the selection changes."
+        dropDown,-onChanged "Callback executed when the selection changes.\nSubstitutions: %W (widget), %w (window), %v (selected index), %s (selected item string), %d (data)."
+        dropDown,-model "The list model containing the options for the drop-down."
+        dropDown,-variable "Tcl variable to bind to the drop-down's selected item index."
+        
+        actionButton "A split-action button linked to a popover dropdown action selector."
+        actionButton,-actionMap "Tcl dictionary mapping action keys to label, icon, tooltip, and action script."
+        actionButton,-selected "The key of the currently selected active action."
+        actionButton,-styleClass "CSS class(es) added to the root container box."
+        actionButton,-cssClasses "CSS classes applied to the root container box."
+        actionButton,-buttonStyleClass "CSS class(es) applied to the primary action button."
+        actionButton,-dropdownStyleClass "CSS class(es) applied to the dropdown menu button."
+        actionButton,-dropdownHasFrame "Whether the dropdown menu button has a visible border or frame (0 or 1, default: 0)."
+        actionButton,-spacing "Horizontal spacing in pixels between the action button and dropdown button (default: 1)."
+        actionButton,-popoverStyleClass "CSS class(es) applied to the popover contents container."
+        actionButton,-flat "Convenience flag to automatically apply flat styling to both buttons (0 or 1, default: 0)."
+        
+        card "A modern card container widget featuring an icon, title, description, and action button."
+        card,-title "The title text displayed on the card."
+        card,-description "The description text displayed on the card."
+        card,-iconName "The named icon displayed at the top of the card."
+        card,-iconSize "The pixel size of the card icon."
+        card,-iconColor "The CSS color of the card icon."
+        card,-buttonLabel "The label text on the card action button."
+        card,-buttonBackground "The CSS background color of the card action button."
+        card,-buttonColor "The CSS text color of the card action button."
+        card,-cardBackground "The CSS background color of the card container."
+        card,-cardBorderColor "The CSS border color of the card container."
+        card,-titleColor "The CSS text color of the card title."
+        card,-descriptionColor "The CSS text color of the card description."
+        card,-onClicked "Callback script executed when the card action button is clicked."
         
         spinButton "A widget for entering numeric values with increment/decrement buttons."
         spinButton,-from "The minimum value for the spin button (alias for -lower)."
@@ -525,6 +767,9 @@ namespace eval gcl {
         spinButton,-numeric "Whether only numeric input is allowed."
         spinButton,-digits "The number of decimal places to display."
         spinButton,-onChanged "Callback executed when the value changes.\nSubstitutions: %W (widget), %w (window), %v (value), %d (data)."
+        spinButton,-step "The step increment size."
+        spinButton,-variable "Tcl variable to synchronize with the spin button value."
+        
         
         scale "A slider widget for selecting a numeric value from a range."
         scale,-roundDigits "The number of decimal places to round values to."
@@ -541,6 +786,9 @@ namespace eval gcl {
         scale,-upper "Alias for -to."
         scale,-variable "Tcl variable to synchronize with the slider value."
         scale,-onChanged "Callback executed when the slider value changes.\nSubstitutions: %W (widget), %w (window), %v (value), %d (data)."
+        scale,-onValueChanged "Alias for -onChanged."
+        scale,-step "The step increment size of the slider."
+        
         
         progressBar "A widget that visually indicates progress towards completion."
         progressBar,-fraction "The current progress as a fraction (0.0 to 1.0)."
@@ -574,7 +822,8 @@ namespace eval gcl {
         aboutDialog,-artists "A list of artists."
         aboutDialog,-documenters "A list of documenters."
         aboutDialog,-logo "The image to use as the logo."
-        aboutDialog,-information "System information or debug data."
+        aboutDialog,-systemInformation "System information or debug data."
+        aboutDialog,-wrapLicense "Whether to wrap the text of the license."
         text "A powerful multi-line text editor widget supporting rich formatting."
         text,-editable "Whether the text can be edited by the user."
         text,-wrapMode "How lines are wrapped (none, char, word, wordChar)."
@@ -594,6 +843,21 @@ namespace eval gcl {
         text,-onMoveCursor "Callback executed when the cursor moves.\nSubstitutions: %W (widget), %w (window), %0 (step), %1 (count), %2 (extend_selection), %d (data)."
         text,-onExtendSelection "Callback executed when the selection is extended.\nSubstitutions: %W (widget), %w (window), %0 (granularity), %1 (location_iter), %d (data)."
         text,-onInsertEmoji "Callback executed when the emoji chooser is invoked.\nSubstitutions: %W (widget), %w (window), %d (data)."
+        text,-pixelsAboveLines "Number of pixels of blank space to put above paragraphs."
+        text,-pixelsBelowLines "Number of pixels of blank space to put below paragraphs."
+        text,-pixelsInsideWrap "Number of pixels of blank space to put between wrapped lines."
+        text,-monospace "Whether to use a monospace font by default (0 or 1)."
+        text,-onChanged "Callback script executed when the text content changes.\nSubstitutions: %W (widget), %w (window), %d (data)."
+        text,-useMarkup "Whether to interpret text markup (0 or 1)."
+        text,-useMarkdown "Whether to interpret Markdown syntax, automatically formatting headers, bold/italic markup, inline code, and rendering tables using native ColumnView widgets (0 or 1)."
+        text,-tabs "A list of custom tab stop coordinates in pixels (e.g. {120 240})."
+        text,-extraMenu "A GMenuModel to display as a context menu."
+        text,-imModule "The input method (IM) module name to use."
+        text,-dynamicMDTable "Toggles table rendering modes: 1 for interactive ColumnView widgets, 0 for lightweight text tables with custom tags (default)."
+        text,-text "The raw text content in the text widget. Alias for -value."
+        text,-smartQuotes "Enables or disables automatic substitution of straight quotes with typographic quotes."
+        text,-smartQuoteStyle "Specifies the quotation mark style (english, german, french, cjk, or custom list)."
+        text,-smartQuotesWrapSelection "When 1, typing a quote key wraps highlighted text in quotes."
         text,spell "Accesses the spellchecking functionality for the text buffer."
         text,spell,check "Enables or disables automatic spellchecking (1 to enable, 0 to disable)."
         text,spell,init "Initializes the spellchecker with a specific language code (e.g., 'en_GB')."
@@ -610,6 +874,9 @@ namespace eval gcl {
         sourceView,-onMoveCursor "Emitted when the cursor is moved."
         sourceView,-onExtendSelection "Emitted when the selection is extended."
         sourceView,-onInsertEmoji "Emitted when an emoji is inserted."
+        sourceView,-smartQuotes "Enables or disables automatic substitution of straight quotes with typographic quotes."
+        sourceView,-smartQuoteStyle "Specifies the quotation mark style (english, german, french, cjk, or custom list)."
+        sourceView,-smartQuotesWrapSelection "When 1, typing a quote key wraps highlighted text in quotes."
         sourceView,spell "Accesses the spellchecking functionality (same as text)."
         sourceView,spell,check "Enables or disables automatic spellchecking (1 to enable, 0 to disable)."
         sourceView,spell,init "Initializes the spellchecker with a specific language code (e.g., 'en_GB')."
@@ -636,8 +903,8 @@ namespace eval gcl {
         text,lorem "Inserts the standard 'Lorem Ipsum' test paragraph at the current cursor position."
         text,verse "Inserts one of five canonical poems (index 1-5) at the current cursor position. Defaults to index 1."
         text,tag "Manages text tags for rich formatting (colors, fonts, etc.)."
-        text,tag,add "tagName startIndex endIndex - Applies a single tag to a text range."
-        text,tag,apply "startIndex endIndex tagList - Applies a list of tags to a specified text range."
+        text,tag,add "tagName startIndex endIndex - Applies a single tag to a text range. Tracked in undo/redo history."
+        text,tag,apply "startIndex endIndex tagList - Applies a list of tags to a specified text range. Tracked in undo/redo history."
         text,tag,cget "tagName -option - Returns the value of a tag option."
         text,tag,clear "Resets the tag table, removing all tags from the buffer and purged from table."
         text,tag,configure "tagName -option value ... - Configures tag properties."
@@ -645,7 +912,18 @@ namespace eval gcl {
         text,tag,delete "tagName - Deletes the tag definition and removes it from the buffer."
         text,tag,get "index - Returns a list of tags applied at the specified buffer location."
         text,tag,names "Returns a list of all defined tag names."
-        text,tag,remove "startIndex endIndex tagList - Removes one or more tags from a specified text range."
+        text,tag,remove "tagName startIndex endIndex (or startIndex endIndex tagList) - Removes tags from a specified range. Tracked in undo/redo history."
+        text,tag,pointer "Returns the pointer for the specified tag name. Args: name"
+        text,mark,create "Creates a named mark at the specified position. Args: name position ?gravity (left|right)?"
+        text,mark,delete "Deletes a named mark from the buffer. Args: name"
+        text,mark,getIndex "Returns the index position of a named mark. Args: name"
+        text,mark,move "Moves a named mark to a new index position. Args: name position"
+        text,erase "Deletes a range of text from the buffer. Args: start end"
+        text,bufferToWindowCoords "Converts buffer coordinates to window coordinates. Args: location_x location_y"
+        text,windowToBufferCoords "Converts window coordinates to buffer coordinates. Args: window_type window_x window_y"
+        text,addChild "Embeds a child widget directly into the text stream at the specified index. Args: child_widget index"
+        text,addOverlay "Adds a floating overlay widget at the specified coordinates. Args: child_widget x y ?-passThrough 1|0?"
+        text,moveOverlay "Moves an existing overlay widget to new coordinates. Args: child_widget x y"
         
         universal,-style "Raw CSS data to apply directly to the widget, allowing for advanced styling like gradients and pseudo-classes."
         universal,-cssFile "Path to an external CSS file to load and apply to the widget."
@@ -685,21 +963,21 @@ namespace eval gcl {
         
         dialog "A transient window for interacting with the user, usually containing a header bar and a content area."
         dialog,-title "The title of the dialog window."
+        dialog,-text "A text message to display in the dialog body."
+        dialog,-child "A custom child widget to place in the dialog body (overrides -text)."
+        dialog,-buttons "A flat list of {label responseId} pairs defining the dialog buttons. Defaults to a single OK (-5) button. Buttons appear left-to-right."
+        dialog,-onResponse "Callback script invoked when any button is clicked or the window is closed. Substitutions: %r (response ID), %W (window), %l (button label)."
+        dialog,-defaultResponse "The response ID of the button that should be the default (activated by the Enter key). Defaults to -5 (OK)."
+        dialog,-modal "If 1 (default), the call blocks until the dialog is dismissed and returns the integer response ID. If 0, returns the window command immediately."
         
         expander "A container that can hide or show its child by clicking a disclosure arrow."
         expander,-label "The text displayed next to the expander arrow."
         expander,-useUnderline "Whether to use underlines in the expander label for mnemonics."
+        expander,-useMarkup "Whether the label text contains Pango XML markup."
+        expander,-resizeToplevel "Whether the expander will resize the toplevel widget upon expanding and collapsing."
+        expander,-onActivate "Callback executed when the expander is activated.\nSubstitutions: %W (widget), %w (window)."
         expander,-expanded "Whether the expander is currently open."
-        
-        fileChooser "A standard dialog for selecting files or folders."
-        fileChooser,-title "The title of the file chooser dialog."
-        fileChooser,-currentName "The filename to suggest in 'Save' mode."
-        fileChooser,-filename "The absolute path of the selected file (W: sets selection, R: gets selection)."
-        fileChooser,-currentFolder "The folder currently displayed in the chooser."
-        fileChooser,-selectMultiple "Whether multiple files can be selected."
-        fileChooser,-showHidden "Whether hidden files and folders are shown."
-        fileChooser,-fileFilters "A list of glob patterns or mime-types to filter the file list."
-        fileChooser,-onResponse "Callback executed when a dialog button is clicked.\nSubstitutions: %r (response ID)."
+        expander,-child "The child widget contained within the expander."
         
         flowBox "A container that arranges its children in a reflowing grid (like words in a paragraph)."
         flowBox,-spacing "The space between children in pixels."
@@ -713,11 +991,28 @@ namespace eval gcl {
         flowBox,-selectionMode "The selection mode (none, single, browse, multiple)."
         flowBox,-activateOnSingleClick "Whether to activate items on a single click."
         
+        folderChooserButton "A convenience button that launches a selectFolder dialog."
+        folderChooserButton,-title "The title of the folder selection dialog."
+        folderChooserButton,-label "The text displayed on the button. Automatically updates when a folder is chosen."
+        folderChooserButton,-onChanged "Tcl script to evaluate when a new folder is selected. The chosen path is appended as an argument."
+        
         fontButton "A button that launches a font selection dialog."
         fontButton,-title "The title of the font selection dialog."
+        fontButton,-font "The selected font description string."
+        fontButton,-fontName "The selected font description string."
+        fontButton,-language "The language tag for font selection and preview."
+        fontButton,-features "The OpenType layout features string."
+        fontButton,-fontFeatures "The OpenType layout features string."
+        fontButton,-previewText "The text displayed in the preview area of the font selection dialog."
+        fontButton,-showPreviewEntry "Whether the editable preview text entry is visible."
+        fontButton,-useFont "Whether to render button label using the selected font."
+        fontButton,-useSize "Whether to render button label using the selected font size."
+        fontButton,-modal "Whether the font dialog is modal."
+        fontButton,-onFontSet "Callback evaluated when the font is set."
         
         frame "A bin container with a decorative border and optional label."
         frame,-label "The text displayed in the frame's title area."
+        frame,-child "The child widget contained within the frame."
         
         grid "A powerful container that arranges children in a flexible 2D grid."
         grid,-rowSpacing "The amount of space between rows in pixels."
@@ -729,29 +1024,35 @@ namespace eval gcl {
         
         drawingArea "A canvas widget for custom 2D drawing."
         drawingArea,-onDraw "Callback executed when the widget needs to be drawn using Cairo.\nSubstitutions: %W (widget), %w (window), %0 (cairo_t ptr), %1 (width), %2 (height)."
+        drawingArea,-actions "Vector drawing actions (Cairo DSL script) evaluated on redraw."
         
         headerBar "A modern title bar replacement that can contain widgets like buttons and search bars."
         headerBar,-showTitleButtons "Whether to show the standard window control buttons (Close, Maximize, Minimize)."
         headerBar,-buttons "Whether to show the standard window control buttons (Close, Maximize, Minimize). Alias for -showTitleButtons."
         headerBar,-title "The title to display in the header bar."
         headerBar,-titleWidget "A custom widget to use for the title area."
+        headerBar,-child "A custom widget to use for the title area. Alias for -titleWidget."
         
         infoBar "An inline message area for displaying important information or alerts."
         infoBar,-messageType "The type of message (info, warning, question, error, other), affecting the background color."
         infoBar,-type "The type of message (info, warning, question, error, other), affecting the background color. Alias for -messageType."
         infoBar,-showCloseButton "Whether to show a close button on the info bar."
+        infoBar,-child "The child widget contained within the info bar."
         
         linkButton "A button that looks like a hyperlink and opens a URL."
         linkButton,-uri "The URL to open when the button is clicked."
+        linkButton,-label "The text label to display on the link button."
+        linkButton,-text "The text label to display on the link button."
         listBox "A container that manages a list of rows."
         listBox,-selectionMode "Selection mode (none, single, browse, multiple)."
         listBox,-activateOnSingleClick "Whether to activate rows on a single click."
         listBox,-showSeparators "Whether to draw separators between rows."
+        listBox,-onRowActivated "Callback executed when a row is activated.\nSubstitutions: %W (widget), %0 (row pointer)."
         paned "A container with two panes separated by a movable divider."
         
         calendar "A calendar widget for date selection."
         canvas "A high-level, retained-mode drawing surface similar to the Tk canvas."
-        canvas,create "Creates a new item on the canvas. Types: line, rect, oval, polygon, text, image, arc, curve, rounded_rect, path."
+        canvas,create "Creates a new item on the canvas. Types: line, rect, oval, polygon, text, image, svg, arc, curve, rounded_rect, path."
         canvas,delete "Removes one or more items from the canvas by ID or tag."
         canvas,coords "Queries or modifies the coordinates of a canvas item."
         canvas,itemconfigure "Modifies the options (fill, outline, width, etc.) of a specific canvas item."
@@ -797,8 +1098,11 @@ namespace eval gcl {
         canvas,-request "Sets both the width and height request of the canvas widget."
         canvas,-background "The background color of the canvas."
         canvas,-bg "Alias for -background."
+        canvas,-width "The default width of the canvas."
+        canvas,-height "The default/initial height of the canvas."
         canvas,-rotate "The rotation angle in degrees relative to the origin."
         canvas,-scale "The scaling factor (number or {sx sy})."
+        canvas,-data "The raw SVG string data for 'svg' items."
         canvas,-translate "The translation offset {tx ty} to move the item origin."
         canvas,pattern,create "Creates a new tiling surface pattern from an image or surface."
         canvas,gradient,create "Creates a linear or radial color gradient pattern."
@@ -807,30 +1111,30 @@ namespace eval gcl {
         dragSource "An object that allows a widget to be a source for drag-and-drop operations."
         dragSource,-actions "The allowed drag actions (copy, move, link)."
         dragSource,-content "The GdkContentProvider containing the data to be dragged."
-        dragSource,-onDragBegin "Callback executed when a drag operation starts."
-        dragSource,-onDragEnd "Callback executed when a drag operation finishes."
-        dragSource,-onPrepare "Callback executed to provide data just before the drag starts."
+        dragSource,-onDragBegin "Callback executed when a drag operation starts.\nSubstitutions: %W (widget), %w (window), %0 (drag object pointer)."
+        dragSource,-onDragEnd "Callback executed when a drag operation finishes.\nSubstitutions: %W (widget), %w (window), %0 (drag object pointer), %1 (delete_data boolean)."
+        dragSource,-onPrepare "Callback executed to provide data just before the drag starts.\nSubstitutions: %W (widget), %w (window), %0 (x position), %1 (y position)."
         dragSource,attach "Attaches the drag source to a specific widget."
 
         dropTarget "An object that allows a widget to receive drop operations."
         dropTarget,-actions "The allowed drop actions (copy, move, link)."
         dropTarget,-formats "The GdkContentFormats describing the data types accepted."
         dropTarget,-preload "Whether to preload the data before the 'drop' signal."
-        dropTarget,-onDrop "Callback executed when a drop occurs."
-        dropTarget,-onAccept "Callback executed to determine if a drop is acceptable."
-        dropTarget,-onEnter "Callback executed when a drag enters the widget."
-        dropTarget,-onMotion "Callback executed when a drag moves over the widget."
-        dropTarget,-onLeave "Callback executed when a drag leaves the widget."
+        dropTarget,-onDrop "Callback executed when a drop occurs.\nSubstitutions: %W (widget), %w (window), %0 (value pointer), %1 (x position), %2 (y position)."
+        dropTarget,-onAccept "Callback executed to determine if a drop is acceptable.\nSubstitutions: %W (widget), %w (window), %0 (drop object pointer)."
+        dropTarget,-onEnter "Callback executed when a drag enters the widget.\nSubstitutions: %W (widget), %w (window), %0 (x position), %1 (y position)."
+        dropTarget,-onMotion "Callback executed when a drag moves over the widget.\nSubstitutions: %W (widget), %w (window), %0 (x position), %1 (y position)."
+        dropTarget,-onLeave "Callback executed when a drag leaves the widget.\nSubstitutions: %W (widget), %w (window)."
         dropTarget,attach "Attaches the drop target to a specific widget."
 
         dropTargetAsync "An asynchronous drop target for handling complex data transfers."
         dropTargetAsync,-actions "Supported drag actions (copy, move, link)."
         dropTargetAsync,-formats "Supported MIME types for the drop."
-        dropTargetAsync,-onDrop "Emitted when a drop operation is performed."
-        dropTargetAsync,-onAccept "Emitted to check if a drop is acceptable."
-        dropTargetAsync,-onDragEnter "Emitted when the drag enters the widget."
-        dropTargetAsync,-onDragMotion "Emitted when the drag moves within the widget."
-        dropTargetAsync,-onDragLeave "Emitted when the drag leaves the widget."
+        dropTargetAsync,-onDrop "Emitted when a drop operation is performed.\nSubstitutions: %W (widget), %w (window), %0 (drop object pointer), %1 (x position), %2 (y position)."
+        dropTargetAsync,-onAccept "Emitted to check if a drop is acceptable.\nSubstitutions: %W (widget), %w (window), %0 (drop object pointer)."
+        dropTargetAsync,-onDragEnter "Emitted when the drag enters the widget.\nSubstitutions: %W (widget), %w (window), %0 (drop object pointer), %1 (x position), %2 (y position)."
+        dropTargetAsync,-onDragMotion "Emitted when the drag moves within the widget.\nSubstitutions: %W (widget), %w (window), %0 (drop object pointer), %1 (x position), %2 (y position)."
+        dropTargetAsync,-onDragLeave "Emitted when the drag leaves the widget.\nSubstitutions: %W (widget), %w (window), %0 (drop object pointer)."
         dropTargetAsync,attach "Attaches the asynchronous drop target to a specific widget."
 
         selectionModel "An object that manages the selection state of a list or grid model."
@@ -846,9 +1150,15 @@ namespace eval gcl {
 
         separator "A visual separator line."
         menu "A container for menu items."
+        menu,-label "The label for the menu."
         menuBar "A container for top-level menus in a window."
+        menuBar,-model "The menu model to populate the menu bar."
         menuItem "An item within a menu or menu bar."
+        menuItem,-label "The label for the menu item."
+        menuItem,-accel "Keyboard accelerator shortcut (e.g. <Control>q) for the menu item."
         menuItem,-action "The name of the GAction to trigger when the item is activated."
+        menuItem,-onRightClick "Callback executed when the menu item is right-clicked.\nSubstitutions: %W (widget), %w (window)."
+        menuItem,-tooltip "Sets a custom tooltip attribute. Note: Standard GTK4 menu items do not natively support tooltips; use GtkPopover for menus requiring complex tooltips."
         
         notebook "A tabbed container for organizing content into multiple pages."
         notebook,-scrollable "Whether tabs can be scrolled if they exceed the width."
@@ -857,32 +1167,54 @@ namespace eval gcl {
         notebook,-showBorder "Whether to draw a border around the notebook."
         notebook,-enablePopup "Whether right-clicking on tabs shows a menu for page selection."
         notebook,-groupName "The name of the group for tab dragging between notebooks."
+        notebook,-detachable "Whether dragging tabs outside the notebook will detach them into new windows."
         notebook,add "Adds a child widget as a new tab. Arguments: childWidget ?tabLabel?."
         notebook,addPage "Adds a child widget as a new page with a tab label."
         notebook,removePage "Removes a page from the notebook."
         notebook,set_current_page "Switches to the specified page index."
+        notebook,setCurrentPage "Switches to the specified page index. Alias for set_current_page."
         notebook,get_current_page "Returns the current page index."
+        notebook,getCurrentPage "Returns the current page index. Alias for get_current_page."
+        notebook,get_n_pages "Returns the total number of pages in the notebook."
+        notebook,getNPages "Returns the total number of pages in the notebook. Alias for get_n_pages."
+        notebook,set_action_widget "Sets a custom action widget to display in the notebook's tab area. Args: ?action_widget? ?location (start|end)?"
+        notebook,setActionWidget "Sets a custom action widget to display in the notebook's tab area. Args: ?action_widget? ?location (start|end)? Alias for set_action_widget."
+        notebook,get_nth_page "Returns the child widget at the specified index. Args: index"
+        notebook,getNthPage "Returns the child widget at the specified index. Args: index. Alias for get_nth_page."
+        notebook,tab "Manages notebook tab properties and drag-and-drop operations."
+        notebook,tab,detach "Configures whether a specific notebook tab can be detached (dragged out of the notebook). Args: childWidget bool. When set to 1, the page becomes detachable, allowing the user to tear off the tab into a new window or move it between notebooks in the same group."
+
         
         paned "A container with two panes separated by a user-adjustable divider."
         paned,-orientation "The orientation of the panes (horizontal or vertical)."
         paned,-position "The position of the divider in pixels."
+        paned,-proportion "The proportion of the divider position as a fraction of available space (0.0 to 1.0)."
         paned,-wideHandle "Whether the divider handle should be wider for easier grabbing."
         paned,add "Adds a child widget to the pane. The first call adds to the start, the second to the end."
         paned,set_start_child "Sets the widget to be displayed in the first/top pane."
+        paned,setStartChild "Sets the widget to be displayed in the first/top pane. Alias for set_start_child."
         paned,set_end_child "Sets the widget to be displayed in the second/bottom pane."
+        paned,setEndChild "Sets the widget to be displayed in the second/bottom pane. Alias for set_end_child."
         paned,get_start_child "Returns the widget in the first pane."
+        paned,getStartChild "Returns the widget in the first pane. Alias for get_start_child."
         paned,get_end_child "Returns the widget in the second pane."
+        paned,getEndChild "Returns the widget in the second pane. Alias for get_end_child."
         paned,set_resize_start_child "Whether the first pane should resize with the container."
+        paned,setResizeStartChild "Whether the first pane should resize with the container. Alias for set_resize_start_child."
         paned,set_resize_end_child "Whether the second pane should resize with the container."
+        paned,setResizeEndChild "Whether the second pane should resize with the container. Alias for set_resize_end_child."
         
         revealer "A container that animates the visibility of its child."
         revealer,-revealChild "Whether the child is currently revealed."
         revealer,-transitionType "The animation type (none, crossfade, slide_up, etc.)."
         revealer,-transitionDuration "The duration of the transition animation in milliseconds."
+        revealer,-child "The child widget contained within the revealer."
         
         scrolledWindow "A container that adds scrollbars to its child if it exceeds the available space."
         scrolledWindow,-hPolicy "Horizontal scrollbar policy (always, automatic, never)."
         scrolledWindow,-vPolicy "Vertical scrollbar policy (always, automatic, never)."
+        scrolledWindow,-hscrollbarPolicy "Horizontal scrollbar policy (always, automatic, never). Alias for -hPolicy."
+        scrolledWindow,-vscrollbarPolicy "Vertical scrollbar policy (always, automatic, never). Alias for -vPolicy."
         scrolledWindow,-minContentWidth "Minimum width of the scrollable area."
         scrolledWindow,-minContentHeight "Minimum height of the scrollable area."
         scrolledWindow,-maxContentWidth "Maximum width before scrolling begins."
@@ -890,23 +1222,31 @@ namespace eval gcl {
         scrolledWindow,-propagateNaturalWidth "Whether to grow horizontally with content."
         scrolledWindow,-propagateNaturalHeight "Whether to grow vertically with content."
         scrolledWindow,-hasFrame "Whether to draw a frame around the contents."
+        scrolledWindow,-child "The child widget contained within the scrolled window."
         scrolledWindow,-scrollbar "Alias to configure scrollbar policies (e.g., 'always', 'automatic', 'never')."
         
         searchBar "A container usually placed above a list or grid to provide search functionality."
         searchBar,-searchModeEnabled "Whether the search bar is currently visible and active."
         searchBar,-mode "Whether the search bar is currently visible and active. Alias for -searchModeEnabled."
         searchBar,-enabled "Whether the search bar is currently visible and active. Alias for -searchModeEnabled."
+        searchBar,-child "The child widget contained within the search bar."
         
         centerBox "A container that arranges three children (start, center, end) in a strictly centered layout."
         centerBox,-baselinePosition "The alignment of children relative to their baseline (top, center, bottom)."
         centerBox,-position "The alignment of children relative to their baseline (top, center, bottom). Alias for -baselinePosition."
         grid,-baselineRow "The row that determines the baseline for the entire grid."
         centerBox,set_start_widget "Sets the widget to be at the start of the center box."
+        centerBox,setStartWidget "Sets the widget to be at the start of the center box. Alias for set_start_widget."
         centerBox,set_center_widget "Sets the widget to be in the center of the center box."
+        centerBox,setCenterWidget "Sets the widget to be in the center of the center box. Alias for set_center_widget."
         centerBox,set_end_widget "Sets the widget to be at the end of the center box."
+        centerBox,setEndWidget "Sets the widget to be at the end of the center box. Alias for set_end_widget."
         centerBox,get_start_widget "Returns the widget at the start of the center box."
+        centerBox,getStartWidget "Returns the widget at the start of the center box. Alias for get_start_widget."
         centerBox,get_center_widget "Returns the widget in the center of the center box."
+        centerBox,getCenterWidget "Returns the widget in the center of the center box. Alias for get_center_widget."
         centerBox,get_end_widget "Returns the widget at the end of the center box."
+        centerBox,getEndWidget "Returns the widget at the end of the center box. Alias for get_end_widget."
 
         separator "A simple horizontal or vertical line for visually separating widgets."
         separator,-orientation "The orientation of the line (horizontal or vertical)."
@@ -959,16 +1299,22 @@ namespace eval gcl {
         textTag,-overline "Style of overline (none, single)."
         textTag,-overlineColor "Color of the overline."
         textTag,-backgroundFullHeight "Whether background spans full line height."
+        textTag,-tabs "Custom tab stops for text using this tag (e.g. {120 240} list of pixel values)."
         
         glArea "A widget for hardware-accelerated 3D rendering using OpenGL."
         glArea,-onRender "Callback executed when the widget needs to be redrawn.\nSubstitutions: %W (widget), %w (window), %0 (GdkGLContext ptr).\nReturn 1 if handled."
         glArea,-onResize "Callback executed when the widget is resized.\nSubstitutions: %W (widget), %w (window), %0 (width), %1 (height)."
+        glArea,-onRealize "Callback script executed when the GL area is realized.\nSubstitutions: %W (widget), %w (window)."
+        glArea,-onUnrealize "Callback script executed when the GL area is unrealized.\nSubstitutions: %W (widget), %w (window)."
         glArea,-hasDepthBuffer "Whether to allocate a depth buffer."
         glArea,-hasStencilBuffer "Whether to allocate a stencil buffer."
         glArea,-autoRender "Whether to automatically redraw when the widget is invalidated."
         glArea,queue_render "Schedules a redraw of the widget."
+        glArea,queueRender "Schedules a redraw of the widget. Alias for queue_render."
         glArea,make_current "Makes the OpenGL context current for the calling thread."
+        glArea,makeCurrent "Makes the OpenGL context current for the calling thread. Alias for make_current."
         glArea,get_error "Returns any error occurred during context creation or rendering."
+        glArea,getError "Returns any error occurred during context creation or rendering. Alias for get_error."
         
         emojiChooser "A specialized popover for selecting emojis."
         emojiChooser,-onEmojiPicked "Callback executed when an emoji is selected.\nSubstitutions: %v (emoji string)."
@@ -977,6 +1323,22 @@ namespace eval gcl {
         shortcutsWindow "A window that displays a searchable list of keyboard shortcuts."
         shortcutsWindow,-sectionName "The name of the section to display initially."
         shortcutsWindow,-viewName "The name of the view to display initially."
+        
+        shortcutsSection "A section of a shortcuts window, representing a group of related shortcut groups."
+        shortcutsSection,-title "The title of the section."
+        shortcutsSection,-maxHeight "The maximum height of the section in pages."
+        shortcutsSection,-sectionName "The name of the section."
+        shortcutsSection,-viewName "The name of the view."
+        
+        shortcutsGroup "A group of shortcuts within a shortcuts section."
+        shortcutsGroup,-title "The title of the group."
+        shortcutsGroup,-viewName "The name of the view."
+        
+        shortcutsShortcut "A single keyboard shortcut entry within a shortcuts group."
+        shortcutsShortcut,-accelerator "The keyboard shortcut accelerator specification (e.g. <Control>q)."
+        shortcutsShortcut,-title "The human-readable description of the shortcut."
+        shortcutsShortcut,-actionName "The GAction name triggered by the shortcut."
+        shortcutsShortcut,-shortcutType "The type of shortcut (accelerator, gesture, etc.)."
         
         columnView "A powerful multi-column list widget that displays data from a GListModel using cell factories. Optimized for huge datasets (100k+ rows)."
         columnView,-model "The selection model (gcl::selectionModel) that provides data to the view."
@@ -996,17 +1358,22 @@ namespace eval gcl {
         button,clicked "Programmatically emits the 'clicked' signal on the button."
         comboBox,append "Adds a text item to the end of the combo box list."
         dropDown,get_selected_string "Returns the string value of the currently selected item."
+        dropDown,getSelectedString "Returns the string value of the currently selected item. Alias for get_selected_string."
         dropDown,get "Returns the string value of the currently selected item. Alias for get_selected_string."
+        actionButton,execute "Programmatically executes the currently selected action script."
+        actionButton,component "Access internal child component widgets: root, actionBtn, dropdownBtn, popover, popoverBox."
         emojiChooser,popup "Displays the emoji chooser popover."
         emojiChooser,popdown "Hides the emoji chooser popover."
         entry,get "Returns the current text content of the entry."
-        fileChooser,get "Returns the currently selected filename."
+        entry,set "Sets or replaces the entry's text value."
         glArea,set_error "Sets an error state on the GL area (used in render callbacks)."
+        glArea,setError "Sets an error state on the GL area (used in render callbacks). Alias for set_error."
         grid,attach "Adds a child widget to the grid. Arguments: widget column row ?width? ?height?"
         gridView,scrollTo "Scrolls the view to a specific item index."
         progressBar,pulse "Indicates that some progress is being made, but the length of the task is unknown."
         scale,get "Returns the current numeric value of the scale."
         scale,set "Sets the numeric value of the scale."
+        scale,addMark "Adds a markup/tick mark to the scale widget at the specified value. Args: value ?position (top|bottom|left|right)? ?markup?"
         shortcutsWindow,present "Presents the shortcuts window to the user."
         webView,addMessageHandler "Registers a Tcl callback for a WebKit user message handler (Javascript to Tcl)."
         webView,evaluate "Executes Javascript code in the context of the webView."
@@ -1030,9 +1397,45 @@ namespace eval gcl {
         gridView,setFactory "Sets the cell factory for creating grid items."
         
         global,addWrappedColumn "Adds a column with line-wrapping support and Pango markup to a ColumnView. Returns a column command."
-        global,selectionModel "Wraps a data model (listStore or treeListModel) to manage single or multi-selection state."
-        global,treeListModel "Converts a flat list model into a hierarchical tree by calling a Tcl script for node expansion."
+        global,selectionModel "Wraps a data model (like a listStore or tree) to manage single or multi-selection state."
         global,stringSorter "A native C-level sorter for efficiently ordering large lists by string properties."
+        global,apply_global_css "Applies CSS styling globally to the entire GTK display."
+        global,buildMenuModel "Constructs a GMenu model hierarchically from a Tcl dictionary."
+        global,alert "Displays a modern modal alert dialog (Gtk4.10+)."
+        global,message_dialog "Displays a modal GTK message dialog."
+        global,customFilter "Creates a custom filter using a Tcl callback."
+        global,customSorter "Creates a custom sorter using a Tcl callback."
+        global,multiSorter "Creates a multi sorter that combines multiple sorters."
+        global,numericSorter "Creates a numeric sorter for a specific column index."
+        global,singleSelection "Wraps a list model to manage single selection state."
+        global,multiSelection "Wraps a list model to manage multiple selection state."
+        global,noSelection "Wraps a list model to disable selection."
+        global,stringList "Creates a native string list from a Tcl list of strings."
+        global,listStore "Creates a list store data model."
+        global,sortListModel "Wraps a list model to sort items dynamically."
+        global,filterListModel "Wraps a list model to filter items dynamically."
+        global,nativeStringSorter "Creates a native string sorter using GtkStringObject properties."
+        global,x11_move "Moves the native X11 window associated with a widget to screen coordinates."
+        global,bind "Binds a Tcl list variable to a container widget for dynamic list-view updates."
+        global,lint "Performs a pre-flight check of system libraries, project structure, and script syntax."
+        global,defineCustomWidget "Defines a custom Cairo-based vector drawing widget class."
+        global,defineOOWidget "Defines a custom object-oriented megawidget class utilizing TclOO."
+        global,keyFile "Creates a GLib KeyFile object for reading/writing INI files."
+        global,timer "Creates a GLib Timer object for measuring time intervals."
+        global,print_operation "Creates a GtkPrintOperation object for printing and previewing."
+        global,svg_fromLatex "Generates a raw SVG string from a LaTeX mathematical expression."
+        global,svg_fromPdf "Generates a raw SVG string from a page of a PDF document."
+        global,svg_fromEps "Generates a raw SVG string from an EPS vector graphics file."
+        global,svg_fromDot "Generates a raw SVG string from a Graphviz DOT diagram."
+        timer,start "Starts or resumes the monotonic timer."
+        timer,stop "Pauses/stops the monotonic timer."
+        timer,continue "Resumes the stopped monotonic timer."
+        timer,elapsed "Returns the elapsed duration in seconds as a double."
+        timer,destroy "Frees all native GLib GTimer resources and destroys the command."
+        timer,class "Returns the class identifier 'timer'."
+        timer,pointer "Returns the raw C pointer of the underlying GLib GTimer object."
+        global,print_operation "Creates a GtkPrintOperation object for printing and previewing."
+        text,-buffer "The GtkTextBuffer object to display."
         text,dump "Returns a serialized Tcl list representing the full state of the text buffer (segments and tags)."
         text,load "Restores the text buffer state from a serialized list produced by dump."
         text,save "Saves the text content to a file. Options: -format (text|markup|tcl)."
@@ -1041,7 +1444,10 @@ namespace eval gcl {
         text,spell "Provides access to spellchecking subcommands (check, init, suggest, lang)."
         text,tag "Provides access to text tag subcommands (add, apply, configure, etc.)."
         text,mark "Provides access to text mark subcommands (create, delete, move, etc.)."
-        text,insertMarkup "Inserts text containing Pango markup into the buffer."
+        text,insertMarkup "Inserts Pango markup into the text buffer at the specified position."
+        text,insertImage "Inserts an image into the text buffer at the specified position."
+        text,insertLatex "Inserts a rendered LaTeX equation into the text buffer at the specified position."
+        text,insertDot "Inserts a rendered Graphviz DOT graph into the text buffer at the specified position."
         text,getCursor "Returns the index of the insertion cursor."
         text,getLength "Returns the total number of characters in the buffer."
         text,getLineCount "Returns the total number of lines in the buffer."
@@ -1052,8 +1458,9 @@ namespace eval gcl {
         text,select "Selects a range of text."
         text,selection "Returns the currently selected text."
         text,setCursor "Moves the insertion cursor to a specific index."
-        text,undo "Reverses the last text operation."
-        text,redo "Re-applies the last undone text operation."
+        text,undo "Reverses the last text operation or rich text formatting change (tag application/removal)."
+        text,redo "Re-applies the last undone text operation or rich text formatting change."
+        treeExpander,-child "The child widget display inside the tree expander."
         treeExpander,-listRow "The GtkTreeListRow object associated with this expander."
         listItem,-child "The widget displayed in the list item."
         listItem,-selectable "Whether the list item can be selected."
@@ -1080,6 +1487,24 @@ namespace eval gcl {
         terminal,copy "Copies the current selection to the clipboard."
         terminal,paste "Pastes the current clipboard content into the terminal."
         terminal,selectAll "Selects all text in the terminal buffer."
+        
+
+
+        tree "A high-level megawidget for managing dynamic hierarchical/tree data models."
+        tree,-onChanged "Callback script executed when the tree structure or node data changes.\nSubstitutions: %W (widget), %w (window), %d (data)."
+        tree,-onSelected "Callback script executed when a node is selected.\nSubstitutions: %W (widget), %w (window), %v (selected data or path), %d (data)."
+        tree,-autoexpand "Whether to automatically expand newly added parent/child nodes (0 or 1)."
+        tree,add "Adds a root or child node to the tree. Options: <b>-under</b> path, <b>-before</b> index, <b>-after</b> index."
+        tree,remove "Removes a node at the specified path, or the currently selected node if no path is given."
+        tree,set "Updates the data of a node at the specified path in-place."
+        tree,get "Retrieves the data dict/list of a node at the specified path."
+        tree,load "Loads a nested Tcl list structure to populate the tree model."
+        tree,move "Moves a node from a source path to a destination index under a target parent node."
+        tree,dndRow "Initializes drag-and-drop row mappings for internal tree drag-and-drop actions."
+        tree,model "Returns the underlying GtkSingleSelection pointer representing the selection model."
+        tree,attach "Attaches this tree's model to a view widget command (e.g. columnView or listView)."
+        tree,prompt "Prompts the user with a modal dialog to add or edit a tree node. Newly added columns automatically appear as input fields."
+        tree,columns "Returns the list of column titles currently in the attached columnView."
     }
 
     # --- Property Mappings ---
@@ -1090,6 +1515,8 @@ namespace eval gcl {
         -y {special window_pos int}
         -width {property default-width int} 
         -height {property default-height int} 
+        -defaultWidth {property default-width int}
+        -defaultHeight {property default-height int} 
         -defaultSize {special window_size list}
         -resizable {property resizable bool} 
         -modal {property modal bool} 
@@ -1126,11 +1553,12 @@ namespace eval gcl {
         -iconName       {special button_icon string} 
         -sensitive      {property sensitive bool} 
         -onClicked      {signal clicked {}} 
-        -tooltip        {property tooltip-text string}
+        -tooltip        {property tooltip-markup string}
         -useUnderline   {property use-underline bool}
         -align          {special align enum}
         -hasFrame       {property has-frame bool}
         -canShrink      {property can-shrink bool}
+        -child          {property child object}
     }
     set options(checkButton) {
         -active         {property active bool}
@@ -1138,6 +1566,7 @@ namespace eval gcl {
         -label          {property label string}
         -useUnderline   {property use-underline bool}
         -inconsistent   {property inconsistent bool}
+        -drawIndicator  {special check_button_draw_indicator bool}
         -group          {special check_button_group widget}
         -sensitive      {property sensitive bool}
         -visible        {property visible bool}
@@ -1169,6 +1598,7 @@ namespace eval gcl {
         -wrapMode {property wrap-mode enum}
         -align {special align enum}
         -useMarkup {property use-markup bool}
+        -useMarkdown {special useMarkdown bool}
         -useUnderline {property use-underline bool}
         -mnemonicWidget {property mnemonic-widget object}
         -selectable {property selectable bool}
@@ -1181,6 +1611,7 @@ namespace eval gcl {
         -xalign {property xalign float}
         -yalign {property yalign float}
         -markup {special label_markup string}
+        -angle  {special label_angle float}
     }
     set options(entry) { 
         -text           {property text string} 
@@ -1228,17 +1659,16 @@ namespace eval gcl {
         -onExtendSelection  {signal extend-selection {int pointer pointer pointer}}
         -onInsertEmoji      {signal insert-emoji {}}
         -useMarkup          {special use_markup bool}
+        -useMarkdown        {special use_markdown bool}
+        -dynamicMDTable     {special dynamic_md_table bool}
         -text               {special text string}
-    }
-    set options(fileChooser) { 
-        -title {property title string} 
-        -onResponse {signal response {pointer int}} 
-        -currentName {special fc_name string}
-        -filename {special fc_name string}
-        -currentFolder {special fc_folder string}
-        -selectMultiple {property select-multiple bool}
-        -showHidden {special showHidden bool}
-        -fileFilters {special fc_filters list}
+        -buffer             {property buffer object}
+        -tabs               {property tabs tabs}
+        -extraMenu          {property extra-menu object}
+        -imModule           {property im-module string}
+        -smartQuotes              {special smart_quotes bool}
+        -smartQuoteStyle          {special smart_quote_style string}
+        -smartQuotesWrapSelection {special smart_quotes_wrap bool}
     }
     set options(box) { -orientation {special orientation enum} -spacing {property spacing int} -homogeneous {property homogeneous bool} -baselinePosition {property baseline-position enum} }
     set options(comboBox) { -active {property active int} -onChanged {signal changed {}} -variable {special variable string} }
@@ -1253,6 +1683,8 @@ namespace eval gcl {
         -to {special range_upper double}
         -lower {special range_lower double}
         -upper {special range_upper double}
+        -step {special range_step double}
+        -variable {special variable_sync string}
     }
     set options(scale) { 
         -value {special range_value double} 
@@ -1263,12 +1695,14 @@ namespace eval gcl {
         -variable {special variable_sync string}
         -orientation {special orientation enum} 
         -onChanged {signal value-changed {pointer}} 
+        -onValueChanged {signal value-changed {pointer}} 
         -onSeek {signal change-value {pointer int double}}
         -drawValue {property draw-value bool}
         -roundDigits {special range_round int}
         -digits {property digits int}
         -hasOrigin {property has-origin bool}
         -valuePos {property value-pos enum}
+        -step {special range_step double}
     }
     set options(progressBar) { 
         -fraction {property fraction double} 
@@ -1280,7 +1714,9 @@ namespace eval gcl {
     }
     set options(image) { 
         -file           {special image_file string} 
+        -pixbuf         {special image_pixbuf widget} 
         -iconName       {special image_icon string} 
+        -stock          {special image_icon string} 
         -resource       {property resource string}
         -useFallback    {property use-fallback bool}
         -alternativeText {special accessible_label string}
@@ -1290,6 +1726,8 @@ namespace eval gcl {
     set options(scrolledWindow) { 
         -hPolicy {special hPolicy enum} 
         -vPolicy {special vPolicy enum} 
+        -hscrollbarPolicy {special hPolicy enum}
+        -vscrollbarPolicy {special vPolicy enum}
         -scrollbar {special scrollbar list} 
         -child {special child widget} 
         -minContentWidth {property min-content-width int}
@@ -1303,10 +1741,11 @@ namespace eval gcl {
     set options(notebook) { 
         -scrollable {property scrollable bool} 
         -showTabs {property show-tabs bool} 
-        -tabPos {property tab-pos int} 
+        -tabPos {property tab-pos enum} 
         -showBorder {property show-border bool}
         -enablePopup {property enable-popup bool}
         -groupName {property group-name string}
+        -detachable {custom detachable bool}
     }
     
     set options(aboutDialog) [dict merge $options(window) { 
@@ -1322,7 +1761,8 @@ namespace eval gcl {
         -artists {property artists strv}
         -documenters {property documenters strv}
         -logo {special logo string}
-        -information {property system-information string}
+        -systemInformation {property system-information string}
+        -wrapLicense {property wrap-license bool}
     }]
     set options(actionBar) {}
     set options(aspectFrame) { 
@@ -1331,6 +1771,7 @@ namespace eval gcl {
         -xalign     {property xalign float}
         -yalign     {property yalign float}
         -child      {special child widget} 
+        -label      {special aspect_frame_label string}
     }
     set options(calendar) { 
         -year {property year int} 
@@ -1345,14 +1786,25 @@ namespace eval gcl {
         -onNextYear {signal next-year {}}
         -onPrevYear {signal prev-year {}}
     }
-    set options(colorButton) { -title {property title string} -rgba {property rgba pointer} }
+    set options(colorButton) { -title {property title string} -rgba {property rgba rgba} }
     set options(colorDialog) { -title {property title string} -withAlpha {property with-alpha bool} -modal {property modal bool} }
-    set options(colorDialogButton) { -dialog {property dialog object} -rgba {property rgba pointer} }
-    set options(dialog) { -title {property title string} }
+    set options(colorDialogButton) { -dialog {property dialog object} -rgba {property rgba rgba} }
+    set options(dialog) {
+        -title           {property title string}
+        -text            {special text string}
+        -child           {special child widget}
+        -buttons         {special buttons list}
+        -onResponse      {special onResponse script}
+        -defaultResponse {special defaultResponse int}
+        -modal           {special modal bool}
+    }
     set options(expander) { 
         -label          {property label string} 
         -expanded       {property expanded bool} 
         -useUnderline   {property use-underline bool}
+        -useMarkup      {property use-markup bool}
+        -resizeToplevel {property resize-toplevel bool}
+        -onActivate     {signal activate {}}
         -child          {special child widget} 
     }
     set options(flowBox) { 
@@ -1367,12 +1819,31 @@ namespace eval gcl {
         -model {special flow_model object}
         -bind {special flow_bind string}
     }
-    set options(fontButton) { -title {property title string} }
+    set options(folderChooserButton) { 
+        -title {special title string}
+        -label {property label string}
+        -onChanged {script onChanged string}
+    }
+    set options(fontButton) {
+        -title            {property title string}
+        -font             {special font string}
+        -fontName         {special font string}
+        -language         {special language string}
+        -features         {special features string}
+        -fontFeatures     {special features string}
+        -previewText      {property preview-text string}
+        -showPreviewEntry {property show-preview-entry bool}
+        -useFont          {property use-font bool}
+        -useSize          {property use-size bool}
+        -modal            {property modal bool}
+        -onFontSet        {signal font-set {}}
+    }
     set options(headerBar) { 
         -showTitleButtons {property show-title-buttons bool} 
         -buttons {property show-title-buttons bool} 
         -titleWidget {property title-widget object} 
         -title {special headerbar_title string}
+        -child {special child widget}
     }
     set options(infoBar) { 
         -messageType {property message-type enum} 
@@ -1380,16 +1851,20 @@ namespace eval gcl {
         -showCloseButton {property show-close-button bool} 
         -child {special child widget}
     }
-    set options(linkButton) { -uri {property uri string} }
+    set options(linkButton) { -uri {property uri string} -label {property label string} -text {property label string} }
     set options(listBox) { 
         -selectionMode {special selection_mode enum} 
         -activateOnSingleClick {property activate-on-single-click bool}
         -showSeparators {property show-separators bool}
+        -onRowActivated {signal row-activated {pointer}}
     }
     set options(paned) { 
         -orientation {special orientation enum} 
-        -position {property position int} 
+        -position {special paned_position float} 
+        -proportion {special paned_proportion float} 
         -wideHandle {property wide-handle bool}
+        -shrinkStartChild {special shrink_start_child bool}
+        -shrinkEndChild {special shrink_end_child bool}
     }
     
     set options(textTag) {
@@ -1421,6 +1896,7 @@ namespace eval gcl {
         -overline       {property overline enum}
         -overlineColor  {property overline-rgba rgba}
         -backgroundFullHeight {property background-full-height bool}
+        -tabs                 {property tabs tabs}
     }
     set options(textMark) {
         -name           {property name string}
@@ -1459,6 +1935,8 @@ namespace eval gcl {
         -iconName {special menu_button_icon string}
         -popover {special menu_button_popover object}
         -direction {property direction int}
+        -model {special menu_button_model object}
+        -hasFrame {property has-frame bool}
     }
     set options(menu) {}
     set options(menuBar) {}
@@ -1475,7 +1953,13 @@ namespace eval gcl {
         -bg {special canvas_background string}
     }
     set commands(canvas) { create move delete bind itemconfigure itemConfigure itemcget itemCget addtag addTag dtag dTag gettags getTags find raise lower scale group coords gradient pattern save image dump load print dndTarget dndSource }
-    set options(drawingArea) { -onDraw {special onDraw script} }
+    set options(table) {
+        -border {special border int}
+        -cellpadding {special cellpadding int}
+        -onCellSelected {special onCellSelected script}
+    }
+    set commands(table) { addRow getHandle pointer bindCellEdited set set_text set_raw_text setMarkup setImage removeRow clear setHeaderRows }
+    set options(drawingArea) { -onDraw {special onDraw script} -actions {special drawingArea_actions string} }
     set options(grid) { 
         -rowSpacing {property row-spacing int} 
         -columnSpacing {property column-spacing int} 
@@ -1486,15 +1970,17 @@ namespace eval gcl {
         -baselineRow {property baseline-row int}
     }
     set options(searchEntry) { 
+        -text {property text string}
         -placeholder {property placeholder-text string} 
         -onChanged {signal search-changed {}}
+        -onSearchChanged {signal search-changed {}}
         -onActivate {signal activate {}}
         -variable {special entry_variable string}
     }
 
     set options(menu) { -label {special menu_label string} }
     set options(menuBar) { -model {property model object} }
-    set options(menuItem) { -label {property label string} -action {property action string} }
+    set options(menuItem) { -label {special menu_label string} -action {special menu_action string} -accel {special menu_accel string} -onRightClick {special menu_on_right_click script} -tooltip {special menu_tooltip string} }
     set options(video) {
         -file {special file string}
         -filename {special file string}
@@ -1509,16 +1995,21 @@ namespace eval gcl {
         -loop {property loop bool}
     }
     set options(webView) {
-        -uri {property uri string}
+        -uri {special uri string}
         -zoomLevel {property zoom-level double}
+        -backgroundColor {special backgroundColor string}
+        -developerExtras {special developerExtras bool}
+        -onConsoleMessage {special onConsoleMessage script}
         -onLoadChanged {signal load-changed {int}}
         -onContextMenu {signal context-menu {pointer pointer pointer}}
     }
     set options(picture) {
         -file {special file string}
+        -pixbuf {special image_pixbuf widget}
         -keepAspectRatio {property keep-aspect-ratio bool}
         -canShrink {property can-shrink bool}
         -contentFit {property content-fit int}
+        -paintable {property paintable object}
     }
     set options(passwordEntry) {
         -showPeekIcon {property show-peek-icon bool}
@@ -1574,8 +2065,17 @@ namespace eval gcl {
     set commands(dropTarget) {configure cget attach}
     set commands(dropTargetAsync) {configure cget attach}
 
+
+    set options(tree) {
+        -onChanged {special managedtree_onchanged script}
+        -onSelected {special managedtree_onselected script}
+        -autoexpand {special managedtree_autoexpand bool}
+    }
+
     set options(common) {
         -onRightClick {special on_right_click script}
+        -onButtonPress {special on_button_press script}
+        -onButtonRelease {special on_button_release script}
         -data {special data string}
         -opacity {property opacity double}
         -visible {property visible bool}
@@ -1585,8 +2085,7 @@ namespace eval gcl {
         -focusOnClick {property focus-on-click bool}
         -receivesDefault {property receives-default bool}
         -canTarget {property can-target bool}
-        -tooltipMarkup {property tooltip-markup string}
-        -tooltipText {property tooltip-text string}
+        -tooltip {property tooltip-markup string}
         -name {property name string}
         -widthRequest {property width-request int}
         -heightRequest {property height-request int}
@@ -1594,6 +2093,7 @@ namespace eval gcl {
         -valign {special valign enum}
         -hexpand {property hexpand bool}
         -vexpand {property vexpand bool}
+        -expand {special expand bool}
         -margin {special margin int}
         -marginTop {property margin-top int}
         -marginBottom {property margin-bottom int}
@@ -1601,12 +2101,19 @@ namespace eval gcl {
         -marginEnd {property margin-end int}
         -cssClasses {special cssClasses list}
         -styleClass {special styleClass string}
+        -widthGroup {special widthGroup string}
+        -heightGroup {special heightGroup string}
+        -width {property width-request int}
+        -height {property height-request int}
+        -defaultWidth {property width-request int}
+        -defaultHeight {property height-request int}
     }
     set options(popover) {
         -child {special child widget}
         -relativeTo {special relative_to widget}
         -autohide {property autohide bool}
         -hasArrow {property has-arrow bool}
+        -position {property position enum}
     }
     set options(fileDialog) {
         -title {property title string}
@@ -1616,6 +2123,8 @@ namespace eval gcl {
         -initialName {property initial-name string}
         -initialFolder {special initialFolder string}
         -initialFile {special initialFile string}
+        -action {special action string}
+        -parent {special parent widget}
     }
     set options(stackSwitcher) {
         -stack {property stack object}
@@ -1623,10 +2132,13 @@ namespace eval gcl {
     set options(overlay) { -child {special child widget} }
     set options(columnView) { 
         -model {special model widget} 
+        -variable {special variable_sync string}
         -showColumnSeparators {property show-column-separators bool}
         -showRowSeparators {property show-row-separators bool}
         -reorderable {property reorderable bool}
         -enableRubberband {property enable-rubberband bool}
+        -singleClickActivate {property single-click-activate bool}
+        -onActivate {signal activate {int}}
     }
     set options(columnViewColumn) {
         -title {property title string}
@@ -1634,22 +2146,123 @@ namespace eval gcl {
         -resizable {property resizable bool}
         -expand {property expand bool}
     }
-    set options(listView) { -model {special model widget} }
+    set options(listView) { 
+        -model {special model widget}
+        -singleClickActivate {property single-click-activate bool}
+        -onActivate {signal activate {int}}
+    }
     set options(gridView) { -model {special model widget} -maxColumns {property max-columns uint} -minColumns {property min-columns uint} -enableRubberband {property enable-rubberband bool} }
     set options(centerBox) { 
         -baselinePosition {property baseline-position enum} 
         -position {property baseline-position enum} 
     }
-    set options(dropDown) { -model {special model object} -selected {property selected uint} -enableSearch {property enable-search bool} -onChanged {signal notify::selected {}} }
+    set options(dropDown) { -model {special model object} -selected {property selected uint} -enableSearch {property enable-search bool} -onChanged {signal notify::selected {}} -variable {special variable string} }
+    set options(actionButton) {
+        -actionMap {special actionMap dict}
+        -selected {special selected string}
+        -styleClass {special styleClass string}
+        -cssClasses {special cssClasses list}
+        -buttonStyleClass {special buttonStyleClass string}
+        -dropdownStyleClass {special dropdownStyleClass string}
+        -dropdownHasFrame {special dropdownHasFrame bool}
+        -spacing {special spacing int}
+        -popoverStyleClass {special popoverStyleClass string}
+        -flat {special flat bool}
+    }
+    set options(card) {
+        -title {special title string}
+        -description {special description string}
+        -iconName {special iconName string}
+        -iconSize {special iconSize int}
+        -iconColor {special iconColor string}
+        -buttonLabel {special buttonLabel string}
+        -buttonStyle {special buttonStyle string}
+        -buttonBackground {special buttonBackground string}
+        -buttonColor {special buttonColor string}
+        -cardBackground {special cardBackground string}
+        -cardBorderColor {special cardBorderColor string}
+        -titleColor {special titleColor string}
+        -descriptionColor {special descriptionColor string}
+        -onClicked {special onClicked script}
+    }
     set options(glArea) { -onRender {signal render {pointer}} -onResize {signal resize {int int}} -onRealize {signal realize {pointer}} -onUnrealize {signal unrealize {pointer}} -hasDepthBuffer {property has-depth-buffer bool} -hasStencilBuffer {property has-stencil-buffer bool} -autoRender {property auto-render bool} }
     set options(editableLabel) { -editing {property editing bool} -text {property text string} }
     set options(emojiChooser) { 
         -onEmojiPicked {signal emoji-picked {string}} 
         -picked {signal emoji-picked {string}} 
     }
-    set options(shortcutsWindow) { -sectionName {property section-name string} -viewName {property view-name string} }
+    set options(fixed) {}
+    set options(stackSidebar) {
+        -stack {property stack object}
+    }
+    set options(scrollbar) {
+        -orientation {special orientation enum}
+        -adjustment {property adjustment object}
+    }
+    set options(viewport) {
+        -child {special child widget}
+        -hadjustment {property hadjustment object}
+        -vadjustment {property vadjustment object}
+        -scroll-to-focus {property scroll-to-focus bool}
+    }
+    set options(shortcutLabel) {
+        -accelerator {property accelerator string}
+        -disabledText {property disabled-text string}
+    }
+    set options(windowControls) {
+        -decoration {property decoration string}
+        -empty {property empty bool}
+    }
+    set options(windowHandle) {
+        -child {special child widget}
+    }
+    set options(fontDialog) {
+        -title        {property title string}
+        -modal        {property modal bool}
+        -language     {special language string}
+        -filter       {special filter object}
+    }
+    set options(fontDialogButton) {
+        -dialog       {special dialog object}
+        -font         {special font string}
+        -fontDesc     {special font_desc pointer}
+        -features     {property font-features string}
+        -fontFeatures {property font-features string}
+        -language     {special language string}
+        -useFont      {property use-font bool}
+        -useSize      {property use-size bool}
+        -onChanged    {signal notify::font-desc {}}
+    }
+    set options(mediaControls) {
+        -mediaStream {property media-stream object}
+    }
+    set options(lockButton) {
+        -permission {property permission object}
+    }
+    set options(graphicsOffload) {
+        -child {special child widget}
+        -enabled {property enabled int}
+    }
+    set options(shortcutsWindow) [dict merge $options(window) { -sectionName {property section-name string} -viewName {property view-name string} }]
+    set options(shortcutsSection) {
+        -title {property title string}
+        -maxHeight {property max-height-pages uint}
+        -sectionName {property section-name string}
+        -viewName {property view-name string}
+    }
+    set options(shortcutsGroup) {
+        -title {property title string}
+        -viewName {property view-name string}
+    }
+    set options(shortcutsShortcut) {
+        -accelerator {property accelerator string}
+        -title {property title string}
+        -actionName {property action-name string}
+        -shortcutType {property shortcut-type enum}
+    }
     set options(sourceView) [dict merge $options(text) {
         -showLineNumbers {property show-line-numbers bool}
+        -showLineMarks {property show-line-marks bool}
         -highlightCurrentLine {property highlight-current-line bool}
         -autoIndent {property auto-indent bool}
         -indentWidth {property indent-width int}
@@ -1661,7 +2274,62 @@ namespace eval gcl {
         -smartHomeEnd {property smart-home-end enum}
         -scheme {special scheme string}
         -language {special language string}
+        -spaceDraw {special spaceDraw bool}
+        -autoClosePairs {special autoClosePairs bool}
     }]
+    set options(sourceMap) [dict merge $options(sourceView) {
+        -view {property view object}
+    }]
+
+    set options(gutterRendererPixbuf) {
+        -iconName {special iconName string}
+        -xpad     {special xpad int}
+        -ypad     {special ypad int}
+        -xalign   {special xalign float}
+        -yalign   {special yalign float}
+        -alignmentMode {special alignmentMode string}
+        -onQueryData   {special onQueryData script}
+    }
+    set options(gutterRendererText) {
+        -text     {special text string}
+        -markup   {special markup string}
+        -xpad     {special xpad int}
+        -ypad     {special ypad int}
+        -xalign   {special xalign float}
+        -yalign   {special yalign float}
+        -alignmentMode {special alignmentMode string}
+        -onQueryData   {special onQueryData script}
+    }
+
+    set options(sourceSearchSettings) {
+        -searchText      {property search-text string}
+        -caseSensitive   {property case-sensitive bool}
+        -atWordBoundaries {property at-word-boundaries bool}
+        -wrapAround      {property wrap-around bool}
+        -regexEnabled    {property regex-enabled bool}
+    }
+
+    set options(sourceSearchContext) {
+        -buffer          {property buffer object}
+        -settings        {property settings object}
+        -highlight       {property highlight bool}
+    }
+
+    set options(sourceFile) {
+        -path            {special path string}
+    }
+    set options(sourceFileLoader) {
+        -buffer          {property buffer object}
+        -file            {property file object}
+    }
+    set options(sourceFileSaver) {
+        -buffer          {property buffer object}
+        -file            {property file object}
+        -encoding        {property encoding pointer}
+        -newlineType     {property newline-type int}
+        -flags           {property flags int}
+    }
+
 
     set options(printOperation) {
         -nPages {property n-pages int}
@@ -1674,64 +2342,107 @@ namespace eval gcl {
 
     # --- Command Definitions ---
     variable commands
-    set commands(universal) {configure cget show hide destroy pointer type class parent add child clear commands options description signal_connect getItem export add_css_class remove_css_class tick}
+    set commands(universal) {configure cget show hide destroy pointer type class parent add child clear commands options description signal_connect signalConnect getItem export add_css_class addCssClass remove_css_class removeCssClass tick width height focus has_focus grab_focus get_realized get_parent get_root get_native get_first_child}
     set commands(columnViewColumn) $commands(universal)
-    set commands(text) {add clear copy cut dump get getCursor getLength getLineCount getMarkup index insert insertMarkup load lorem mark options paste redo replace save scrollToMark search select selection set setCursor spell tag type undo verse}
+    set commands(text) {add clear copy cut dump get getCursor getLength getLineCount getMarkup index insert insertMarkup insertImage insertLatex insertDot load lorem mark options paste redo replace save scrollToMark search select selection set setCursor spell tag type undo verse erase bufferToWindowCoords windowToBufferCoords addChild addOverlay moveOverlay}
     set commands(entry) {insert clear get set}
-    set commands(fileChooser) {show get}
+    set commands(fileDialog) {open save selectFolder}
     set commands(comboBox) {append}
     set commands(image) {set}
     set commands(box) {prepend baseline}
-    set commands(window) {close maximize unmaximize fullscreen unfullscreen minimize iconify present beep center centre defaultSize remove moveToMonitor setFocus}
-    set commands(paned) {add set_start_child set_end_child get_start_child get_end_child set_resize_start_child set_resize_end_child}
+    set commands(fixed) {put move remove}
+    set commands(window) {close maximize unmaximize fullscreen unfullscreen minimize iconify present beep center centre defaultSize remove moveToMonitor setFocus set_transient_for}
+    set commands(paned) {add set_start_child setStartChild set_end_child setEndChild get_start_child getStartChild get_end_child getEndChild set_resize_start_child setResizeStartChild set_resize_end_child setResizeEndChild set_shrink_start_child setShrinkStartChild set_shrink_end_child setShrinkEndChild get_shrink_start_child getShrinkStartChild get_shrink_end_child getShrinkEndChild}
     set commands(menu) {add}
     set commands(menuItem) {configure cget}
-    set commands(menuBar) {configure cget}
+     set commands(menuBar) {configure cget}
     set commands(spinner) {start stop}
-    set commands(sourceView) [concat $commands(text) {loadLanguage loadScheme}]
+    set commands(sourceView) [concat $commands(text) {loadLanguage loadScheme spaceDrawer gutter hover completion pushSnippet fold}]
+    set commands(sourceMap) $commands(sourceView)
+    set commands(gutterRendererPixbuf) {configure cget pointer type}
+    set commands(gutterRendererText) {configure cget pointer type}
+    set commands(sourceSearchSettings) {configure cget pointer type}
+    set commands(sourceSearchContext) {configure cget pointer type forward backward replace replace_all replaceAll getOccurrencesCount getOccurrencePosition}
+    set commands(sourceFile) {configure cget pointer type encoding newline}
+    set commands(sourceFileLoader) {configure cget pointer type load}
+    set commands(sourceFileSaver) {configure cget pointer type save}
+    set commands(sourceSnippet) {configure cget pointer type}
+    set commands(sourceHoverProvider) {configure cget pointer type}
+    set commands(completionProposal) {configure cget pointer type}
+    set commands(completionProvider) {configure cget pointer type}
+
     set commands(progressBar) {pulse}
+    set commands(fontButton) {get set}
+    set commands(fontDialogButton) {get set}
     set commands(scale) {get set}
     set commands(switch) {get set}
     set commands(button) {clicked}
     set commands(video) {play pause stop seek getDuration getPosition getPlaying}
     set commands(audio) {play pause stop seek getDuration getPosition getPlaying}
-    set commands(webView) {loadUri loadHtml reload stop goBack goForward addMessageHandler evaluate}
-    set commands(notebook) {add addPage removePage set_current_page get_current_page}
+    set commands(webView) {loadUri loadHtml reload stop goBack goForward addMessageHandler evaluate evaluateWithResult evaluate_with_result inspect showInspector closeInspector setBackgroundColor getBackgroundColor}
+    set commands(notebook) {add addPage removePage set_current_page setCurrentPage get_current_page getCurrentPage get_n_pages getNPages clear set_action_widget setActionWidget get_nth_page getNthPage tab getTabLabel}
     set commands(actionBar) {add addCenter addEnd}
     set commands(grid) {attach}
     set commands(terminal) {spawn feed copy paste selectAll}
 
     set commands(overlay) {addOverlay}
-    set commands(popover) {popup popdown}
-    set commands(fileDialog) {open save}
+    set commands(popover) {popup popdown setOffset set_offset setPointingTo set_pointing_to}
     set commands(columnView) {addColumn setFactory scrollTo getSorter enableSorting}
     set commands(canvas) {create find move itemconfigure itemcget bind delete addtag dtag gettags coords raise lower print gradient image pattern save dump load group}
     set commands(treeExpander) {setRow}
     set commands(listView) {setFactory scrollTo}
     set commands(scale) {get set addMark}
-    set commands(progressBar) {}
+    set commands(progressBar) {pulse}
+    set commands(label) {set get}
     set commands(gridView) {setFactory scrollTo}
-    set commands(centerBox) {set_start_widget set_center_widget set_end_widget get_start_widget get_center_widget get_end_widget}
-    set commands(dropDown) {configure cget get_selected_string get}
-    set commands(glArea) {queue_render make_current get_error set_error}
+    set commands(centerBox) {set_start_widget setStartWidget set_center_widget setCenterWidget set_end_widget setEndWidget get_start_widget getStartWidget get_center_widget getCenterWidget get_end_widget getEndWidget}
+    set commands(dropDown) {configure cget get_selected_string getSelectedString get}
+    set commands(actionButton) {configure cget execute component}
+    set commands(card) {invoke component}
+    set commands(glArea) {queue_render queueRender make_current makeCurrent get_error getError set_error setError}
     set commands(editableLabel) {configure cget}
     set commands(emojiChooser) {popup popdown}
     set commands(shortcutsWindow) $commands(window)
+    set commands(shortcutsSection) $commands(universal)
+    set commands(shortcutsGroup) $commands(universal)
+    set commands(shortcutsShortcut) $commands(universal)
     set commands(aboutDialog) $commands(window)
 
     set commands(listStore) {get append clear count destroy}
     set commands(selectionModel) {getSelection getSelectedData setSelection destroy}
     set commands(printOperation) {run configure cget pointer destroy}
+    set commands(timer) {start stop continue elapsed destroy class pointer}
+    set options(timer) {}
+
+    set commands(tree) {add remove set get load move prompt columns dndRow model attach destroy}
 
 
     variable subCommands
-    set subCommands(text,tag) {add apply clear cget configure create delete get names remove cmds options}
+    set subCommands(text,tag) {add apply clear cget configure create delete get names pointer remove cmds options}
     set subCommands(text,mark) {create delete getIndex move cmds options}
     set subCommands(text,spell) {check init suggest lang underline}
     set subCommands(sourceView,spell) {check init suggest lang underline}
+    set subCommands(sourceMap,spell) {check init suggest lang underline}
+    set subCommands(sourceView,spaceDrawer) {enable set}
+    set subCommands(sourceMap,spaceDrawer) {enable set}
+    set subCommands(sourceView,gutter) {get insert remove reorder}
+    set subCommands(sourceMap,gutter) {get insert remove reorder}
+    set subCommands(sourceView,search) {settings context configure cget forward backward replace replace_all count position}
+    set subCommands(sourceMap,search) {settings context configure cget forward backward replace replace_all count position}
+    set subCommands(sourceView,hover) {addProvider removeProvider}
+    set subCommands(sourceMap,hover) {addProvider removeProvider}
+    set subCommands(sourceView,completion) {addProvider removeProvider show hide}
+    set subCommands(sourceMap,completion) {addProvider removeProvider show hide}
     set subCommands(canvas,gradient) {create}
     set subCommands(canvas,image) {create}
     set subCommands(canvas,pattern) {create}
+    set subCommands(notebook,tab) {detach}
+    set options(sourceSnippet) {
+        -trigger     {property trigger string}
+        -languageId  {property language-id string}
+        -name        {property name string}
+        -description {property description string}
+    }
     set options(treeExpander) { -child {special child widget} -listRow {property list-row object} }
     set options(selectionModel) { 
         -onSelectionChanged {signal selection-changed {uint uint}} 
@@ -1739,5 +2450,18 @@ namespace eval gcl {
     }
     set options(listItem) { -child {property child object} -selectable {property selectable bool} -activatable {property activatable bool} }
     set commands(listItem) {add}
+
+    # Dynamic aliases for deprecated managedTree matching tree
+    set options(managedTree) $options(tree)
+    set commands(managedTree) $commands(tree)
+    foreach k [array names subCommands "tree,*"] {
+        set suffix [string range $k 5 end]
+        set subCommands(managedTree,$suffix) $subCommands($k)
+    }
+    foreach k [array names descriptions "tree,*"] {
+        set suffix [string range $k 5 end]
+        set descriptions(managedTree,$suffix) $descriptions($k)
+    }
+    set descriptions(managedTree) "A deprecated alias for gcl::tree. Use gcl::tree instead."
 }
 # --- End of Module ---

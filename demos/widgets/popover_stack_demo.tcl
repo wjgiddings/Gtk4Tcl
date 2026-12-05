@@ -11,7 +11,7 @@ set box [gcl::box -orientation vertical -spacing 10]
 $win add $box
 
 # 1. Popover Demo
-set top_bar [gcl::box -orientation horizontal -spacing 10 -style "box { background-color: #f6f6f6; padding: 10px; border-bottom: 1px solid #ddd; }"]
+set top_bar [gcl::box -orientation horizontal -spacing 10 -style "box { background-color: #1e293b; padding: 10px; border-bottom: 1px solid #334155; }"]
 set btn_pop [gcl::button -text "Click for Popover"]
 $top_bar add $btn_pop
 $box add $top_bar

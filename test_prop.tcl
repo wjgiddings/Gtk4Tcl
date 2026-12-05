@@ -1,1 +1,0 @@
-package require Gtk4Tcl; set win [gcl::window]; set ptr [$win pointer]; puts "Getting property for ptr $ptr..."; set w [gtk_ffi::get_property $ptr "default-width" int]; puts "Width: $w"; puts "SUCCESS"

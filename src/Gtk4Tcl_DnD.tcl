@@ -1,20 +1,9 @@
 # Gtk4Tcl - A modern GTK4 bridge for Tcl.
-# Copyright 2026 William Giddings <gtk4tcl@gmail.com>
-# 
-# This program is free software; you can redistribute it and/or modify
-# it under the terms of the GNU General Public License as published by
-# the Free Software Foundation; either version 3 of the License, or
-# (at your option) any later version.
-# 
-# This program is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
-# 
-# You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
-# MA 02110-1301, USA.
+# Copyright (C) 2026 by William Giddings <gtk4tcl@gmail.com>
+#
+# Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted.
+#
+# THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 # Gtk4Tcl_DnD.tcl - High-level Drag and Drop API
 namespace eval gcl::dnd {
@@ -61,11 +50,18 @@ namespace eval gcl::dnd {
         set preload 0
         foreach {o v} $args {
             if {$o eq "-types"} {
+                # MIME type list: create content formats and default gtype to string
+                # so GtkDropTarget can deserialize the payload into a GValue.
                 set formats [gtk_ffi::content_formats_new $v]
+                if {$gtype == 0} {
+                    set gtype [gtk_ffi::gtype string]
+                }
             } elseif {$o eq "-formatTypes"} {
                 set gtype [gtk_ffi::gtype [lindex $v 0]]
                 # Also create formats for potential async usage or future-proofing
                 set formats [gtk_ffi::content_formats_new_for_type $v]
+            } elseif {$o eq "-gtype"} {
+                set gtype [gtk_ffi::gtype $v]
             } elseif {$o eq "-actions"} {
                 set actions [actions_to_int $v]
             } elseif {$o eq "-preload"} {

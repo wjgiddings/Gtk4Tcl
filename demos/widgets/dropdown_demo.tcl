@@ -53,7 +53,7 @@ $box add [gcl::label -text "<b>Select Fruit Category</b>" -useMarkup 1]
 set items {Apple Banana Cherry Date Elderberry Fig Grape Honeydew Kiwi Lemon Mango Nectarine Orange Papaya Quince Raspberry Strawberry Tangerine Ugli}
 
 set drp [gcl::dropDown -model $items -enableSearch 1 -onChanged {
-    set sel [%W get_selected_string]
+    set sel [%W getSelectedString]
     puts "User selected: $sel"
     $lbl_status configure -text "Selection: <span color='#89b4fa'>$sel</span>"
 }]

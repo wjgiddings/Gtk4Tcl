@@ -373,7 +373,7 @@ proc build_main_window {} {
     $overlay configure -child $gla
     $win configure -child $overlay
     
-    $win configure -onDestroy { cleanup_gl_resources }
+    $win configure -onDestroy { cleanup_gl_resources; exit }
     $win show
     
     # Physics frame step
@@ -476,7 +476,7 @@ proc build_dashboard_window {} {
     set shaders {"Classic Phong Lighting" "Cyber Neon Grid" "Normal Vector Map" "Hologram Glow"}
     set drp [gcl::dropDown -model $shaders -enableSearch 0 -selected 0 -onChanged {
         global shader_type
-        set sel [%W get_selected_string]
+        set sel [%W getSelectedString]
         if {$sel eq "Classic Phong Lighting"} { set shader_type 0 }
         if {$sel eq "Cyber Neon Grid"} { set shader_type 1 }
         if {$sel eq "Normal Vector Map"} { set shader_type 2 }

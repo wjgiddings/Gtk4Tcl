@@ -1,9 +1,45 @@
 src/*.o
 src/*.so
+*.o
+*.so
+*.dll
 *.deb
 *.tar.bz2
 *.zip
 deb_build/
 *.bak
+*.safeguard_bak
 *~
 *.log
+.~lock.*
+.antigravityignore
+
+# Generated documentation & build staging
+build/
+devdocs/
+html/
+
+# Runtime outputs & scratch files
+tmp_filmstrips/
+demos/widgets/tmp_filmstrips/
+demos/recordings/
+demos/snapshots/
+~/
+&1
+scratch/
+stress_test_output.ui
+
+# Ad-hoc root test & debug artifacts
+/test_*.tcl
+/test_*.c
+/test_*.patch
+/test_motion
+/print_enum
+/print_enum.c
+/fix_font.tcl
+/megawidget.tcl
+/libgclgutter.so
+
+# Local/private configs & experiments containing API keys
+Gtk4AIUI/
+**/.mara_workspace_config

@@ -1,3 +1,38 @@
+gtk4tcl (1.2.4) stable; urgency=medium
+
+  * WebKitGTK (webView) Hardening and Extensions:
+    - Fixed critical FFI ABI parameter mismatch in evaluate_javascript (aligned to WebKitGTK 6.0 8-argument signature with signed 64-bit gssize length).
+    - Fixed signal crosstalk in addMessageHandler by binding to detailed GObject signal script-message-received::<handler-name>.
+    - Reclassified -uri as special option to avoid GLib read-only property warning, routing correctly to webkit_web_view_load_uri and webkit_web_view_get_uri.
+    - Removed unsafe GTK3 libwebkit2gtk-4.1.so.0 fallback from gcl::init, restricting loader to GTK4-compatible WebKit sonames.
+    - Implemented evaluateWithResult supporting both synchronous evaluation and callback-driven asynchronous evaluation with automatic JSCValue unboxing.
+    - Added -backgroundColor option and setBackgroundColor / getBackgroundColor widget methods supporting hex, CSS color names, and alpha transparency (e.g. rgba(0,0,0,0)).
+    - Exposed WebKit Web Inspector and developer extras via -developerExtras option, $wv inspect, $wv showInspector, and $wv closeInspector.
+    - Added custom in-process URI scheme registration (gcl::register_uri_scheme) and request helpers (uri_scheme_request_get_uri, uri_scheme_request_get_path, uri_scheme_request_finish) to serve local assets without CORS or localhost overhead.
+    - Added -onConsoleMessage option with automatic JS error and console.log/warn/error/info interception with source and line number extraction.
+  * Fixed ListView/ColumnView data binding regression: normalized child widget pointers in _cv_bind to use gcl::normalize_ptr, resolving early-return mismatches caused by raw C integer vs. hex registry keys
+  * Fixed %v token evaluation in _cv_bind: corrected mapping from literal string reference {$::gcl::v} to actual data value $::gcl::v, restoring lassign/lindex list unpacking in column factory callbacks
+  * TclOO megawidget architecture: migrated all gcl::defineWidget instances to gcl::defineOOWidget; resolved "invalid command name 'my'" scoping errors in widget signal callbacks
+  * Implemented CustomDrawWidget TclOO base class for state management and Cairo-based redraw queuing
+  * Stabilized documentation build pipeline; all generated references reflect the modern TclOO-oriented API
+  * Removed temporary debug puts instrumentation from eval_callback and _cv_bind
+  * Enhanced gcl::actionButton megawidget: added first-class styling and layout options (-styleClass, -buttonStyleClass, -dropdownStyleClass, -dropdownHasFrame, -spacing, -popoverStyleClass, -flat), replaced hardcoded inline styles with semantic GTK CSS nodes (.action-button, .action-button-main, .action-button-dropdown, .action-button-popover), added native text-only action item support, and enabled public component introspection.
+
+ -- William Giddings <gtk4tcl@gmail.com>  Fri, 20 Jun 2026 10:20:00 +0100
+
+gtk4tcl (1.2.0) stable; urgency=medium
+
+  * Achieved legacy Gnocl compatibility parity in gcl::keyFile with full support for flag-based argument syntax (-group, -key, -value, etc.)
+  * Decoupled keyFile from FFI introspection, implementing a custom class query that correctly returns "keyfile"
+  * Implemented lifecycle standardizations for keyFile (clear, destroy, delete, and free subcommands)
+  * Resolved bare switch namespace conflicts with GtkSwitch constructor by using global ::switch calls
+  * Stabilized fileDialog event loops by replacing synchronous vwait polling with non-blocking Tcl ::update loop
+  * Standardized variable traces, establishing canonical_varname and get_trace_var_val to prevent invalid variable traces (e.g. ::msg)
+  * Migrated legacy Chess GUI harness to Gtk4Tcl, implementing Cairo canvas snapshots and pieces palette diagram controls
+  * Implemented dual-mode Markdown table rendering supporting GtkColumnView and styled Pango markup via -dynamicMDTable option
+
+ -- William Giddings <gtk4tcl@gmail.com>  Thu, 11 Jun 2026 18:18:49 +0100
+
 gtk4tcl (1.1.0) stable; urgency=medium
 
   * Implemented OpenGL Pipeline Hardening (Phase 13)
@@ -11,6 +46,7 @@ gtk4tcl (1.1.0) stable; urgency=medium
   * Hardened widget properties, adding aliases/shortcuts for centerBox, emojiChooser, grid, passwordEntry, etc. (Phase 18)
   * Added auto-generating Typesafe Autocomplete Stubs and AI Playbook (Phase 19)
   * Integrated About & License overlay UI directly into Gtk4Tcl Dashboard
+  * Implemented Gtk4Tcl::Debug subsystem providing safe pointer validation and GObject introspection
 
  -- William Giddings <gtk4tcl@gmail.com>  Mon, 18 May 2026 10:21:12 +0100
 

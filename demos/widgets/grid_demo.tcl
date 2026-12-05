@@ -1,5 +1,5 @@
 #!/usr/bin/tclsh
-# Gtk4Tcl Demo: grid (Standard vs CSS Styling)
+# Gtk4Tcl Demo: grid (Standard vs CSS Styling) yes!
 
 set auto_path [linsert $auto_path 0 [file normalize [file join [file dirname [info script]] .. ..]]]
 package require Gtk4Tcl

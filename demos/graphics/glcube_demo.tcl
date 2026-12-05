@@ -200,7 +200,7 @@ proc create_main_window {} {
     $win configure -child $overlay
     
     # Register cleanup
-    $win configure -onDestroy { cleanup_gl_resources }
+    $win configure -onDestroy { cleanup_gl_resources; exit }
     $win show
     
     # Setup frame timer

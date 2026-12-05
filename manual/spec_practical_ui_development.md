@@ -323,7 +323,7 @@ graph TD
     *   `gcl::lint` (system property auditor).
 *   **Workspace Demo Mapping**:
     *   [demos/widgets/ux_enhancements_demo.tcl](file:///home/wjgiddings/Gtk4Tcl/demos/widgets/ux_enhancements_demo.tcl)
-    *   [test_css.tcl](file:///home/wjgiddings/Gtk4Tcl/test_css.tcl)
+    *   [demos/commands/css_demo.tcl](file:///home/wjgiddings/Gtk4Tcl/demos/commands/css_demo.tcl)
     *   [scratch/test_builder_ns.tcl](file:///home/wjgiddings/Gtk4Tcl/scratch/test_builder_ns.tcl)
 *   **Annotated Code Blueprint**:
     ```tcl

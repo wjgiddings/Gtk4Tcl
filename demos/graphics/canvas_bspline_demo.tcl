@@ -9,7 +9,7 @@ set canvas [gcl::canvas -background "#1e1e2e"]
 $win add $canvas
 
 # The control points for the bspline
-set spline_points {100.0 300.0 200.0 100.0 400.0 150.0 600.0 100.0 700.0 300.0}
+set spline_points {100.0 300.0 200.0 100.0 400.0 150.0 600.0 100.0 700.0 300.0 600.0 450.0 300.0 400.0}
 
 # Create a polyline to show the control polygon
 set polyline_id [$canvas create line $spline_points -width 2.0 -outline "#a6adc8" -dash {5.0 5.0}]
@@ -34,7 +34,7 @@ $canvas bind handle pressed {
     %W itemconfigure %id -fill "#f9e2af"
 }
 
-$canvas bind handle released {
+$canvas bind all released {
     set ::dragging 0
     set ::drag_id ""
     # Reset colors
@@ -43,13 +43,13 @@ $canvas bind handle released {
     }
 }
 
-$canvas bind handle motion {
-    if {$::dragging && $::drag_id eq "%id"} {
+$canvas bind all motion {
+    if {$::dragging && $::drag_id ne ""} {
         # Move the handle oval to center on mouse
-        %W coords %id [list [expr {%x - 10}] [expr {%y - 10}] [expr {%x + 10}] [expr {%y + 10}]]
+        %W coords $::drag_id [list [expr {%x - 10}] [expr {%y - 10}] [expr {%x + 10}] [expr {%y + 10}]]
         
         # Find which index this handle is
-        set idx [lsearch $::handles %id]
+        set idx [lsearch $::handles $::drag_id]
         if {$idx >= 0} {
             # Update spline points
             set ::spline_points [lreplace $::spline_points [expr {$idx*2}] [expr {$idx*2+1}] %x %y]

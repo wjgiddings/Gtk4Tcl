@@ -315,7 +315,7 @@ namespace eval reversi {
         $layout add $boardContainer
         
         set boardSize [expr {8 * $cellSize}]
-        set canv [gcl::canvas -widthRequest $boardSize -heightRequest $boardSize -halign center -valign center -hexpand 0 -vexpand 0 \
+        set canv [gcl::canvas -widthRequest [expr {$boardSize + 30}] -heightRequest [expr {$boardSize + 30}] -halign center -valign center -hexpand 0 -vexpand 0 \
             -style "background-color: #064e3b; border: 15px solid #065f46; border-radius: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);"]
         $boardContainer add $canv
         

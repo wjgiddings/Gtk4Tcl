@@ -1,0 +1,20 @@
+{
+  "template_name": "Philological Analysis",
+  "stages": [
+    {
+      "name": "Etymological Extraction",
+      "prompt": "Analyze the attached source texts. Extract all key Sanskrit, Pali, and Tibetan terms related to the etymology of Māra (such as √mṛ, mṛtyu, pamāda-bandhu, kanha, namuci). Output the findings in a clean markdown table listing: Term, Language, Literal Meaning, Contextual Translation, and Source File reference.",
+      "inject": 0
+    },
+    {
+      "name": "Textual Contextualization",
+      "prompt": "Using the etymological table generated in the previous stage, locate and extract the main textual citations (suttas, sutras, or commentary passages) where these terms occur in the attached sources. Outline their thematic role (e.g., temptation, personification of death, barrier to enlightenment).",
+      "inject": 1
+    },
+    {
+      "name": "Mythological & Cosmological Synthesis",
+      "prompt": "Synthesize the development of Māra from Vedic death concepts (like Yama or Nirṛti) to the full Buddhist cosmology (the Lord of the Paranimmita-vasavatti heaven) based on the contextual findings from the prior stages. Structure this as a formal academic draft with clear headings.",
+      "inject": 1
+    }
+  ]
+}

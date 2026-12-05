@@ -21,23 +21,30 @@ indent_mode=2
 name=Gtk4Tcl
 base_path=/home/wjgiddings/Gtk4Tcl
 description=
+file_patterns=
 
 [long line marker]
 long_line_behaviour=1
 long_line_column=72
 
 [files]
-current_page=9
-FILE_NAME_0=1056;Tcl;0;EUTF-8;1;1;0;%2Fhome%2Fwjgiddings%2FGtk4Tcl%2FGtk4Tcl_Dashboard.tcl;0;4
-FILE_NAME_1=0;Tcl;0;EUTF-8;1;1;0;%2Fhome%2Fwjgiddings%2FGtk4Tcl%2Fdemos%2Fwidgets%2Fentry_demo.tcl;0;4
-FILE_NAME_2=0;Tcl;0;EUTF-8;1;1;0;%2Fhome%2Fwjgiddings%2FGtk4Tcl%2Fscripts%2Fgenerate_docs.tcl;0;4
-FILE_NAME_3=18216;Tcl;0;EUTF-8;1;1;0;%2Fhome%2Fwjgiddings%2FGtk4Tcl%2FGtk4Tcl_Stubs.tcl;0;4
-FILE_NAME_4=820;Sh;0;EUTF-8;1;1;0;%2Fhome%2Fwjgiddings%2FGtk4Tcl%2Ftest_scripts%2FGEMINI_STUBS_TEST.tcl;0;4
-FILE_NAME_5=0;C;0;EUTF-8;1;1;0;%2Fhome%2Fwjgiddings%2F.gemini%2Fantigravity%2Fscratch%2Fdeskew%2Fdeskew.c;0;4
-FILE_NAME_6=2024;Make;0;EUTF-8;1;1;0;%2Fhome%2Fwjgiddings%2FGtk4Tcl%2FMakefile;0;4
-FILE_NAME_7=0;Tcl;0;EUTF-8;1;1;0;%2Fhome%2Fwjgiddings%2FGtk4Tcl%2Fdemos%2Fgraphics%2Fgllighting_demo.tcl;0;4
-FILE_NAME_8=0;Tcl;0;EUTF-8;1;1;0;%2Fhome%2Fwjgiddings%2FGtk4Tcl%2Ftest_scripts%2Ftest_1.tcl;0;4
-FILE_NAME_9=216;Sh;0;EUTF-8;1;1;0;%2Fhome%2Fwjgiddings%2FGtk4Tcl%2Ftest_scripts%2Ftest_4.tcl;0;4
+current_page=0
+FILE_NAME_0=591;Make;0;EUTF-8;1;1;0;%2Fhome%2Fwjgiddings%2FGtk4Tcl%2FMakefile;0;4
+FILE_NAME_1=3854;Tcl;0;EUTF-8;1;1;0;%2Fhome%2Fwjgiddings%2FGtk4Tcl%2Fscratch%2Ftest_tag_undo.tcl;0;4
+FILE_NAME_2=0;None;0;EUTF-8;1;1;0;%2Fhome%2Fwjgiddings%2FGtk4Tcl%2FLICENSE;0;4
+FILE_NAME_3=0;Markdown;0;EUTF-8;1;1;0;%2Fhome%2Fwjgiddings%2FGtk4Tcl%2FNEWS.md;0;4
 
 [VTE]
 last_dir=/home/wjgiddings/Gtk4Tcl
+
+[build-menu]
+EX_00_LB=_Execute
+EX_00_CM=tclsh "%f"
+EX_00_WD=
+EX_01_LB=
+EX_01_CM=
+EX_01_WD=
+PythonFT_00_LB=_Compile
+PythonFT_00_CM=python -m py_compile "%f"
+PythonFT_00_WD=
+filetypes=Python;

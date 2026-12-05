@@ -133,7 +133,7 @@ namespace eval gcl {
                 } elseif {$mode eq "signal"} {
                     set signal [lindex $entry 1]; set sig_args [lindex $entry 2]
                     set connect_ptr $ptr
-                    if {$type eq "text" && ($signal eq "changed" || $signal eq "insert-text" || $signal eq "delete-range")} {
+                    if {($type eq "text" || $type eq "sourceView") && ($signal eq "changed" || $signal eq "insert-text" || $signal eq "delete-range")} {
                         set connect_ptr [gtk_ffi::call gtk_text_view_get_buffer pointer pointer $ptr]
                     }
                     if {[info exists signal_handlers($connect_ptr,$opt)]} { 
@@ -406,7 +406,7 @@ namespace eval gcl {
                         if {$type eq "label" || $type eq "checkButton" || $type eq "toggleButton" || $type eq "button"} {
                             gtk_ffi::set_property $ptr "use-markup" bool $val
                         }
-                        if {$val && $type eq "text"} { gcl::create_default_tags $ptr }
+                        if {$val && ($type eq "text" || $type eq "sourceView")} { gcl::create_default_tags $ptr }
                     } elseif {$opt eq "-widthGroup" || $opt eq "-heightGroup"} {
                         set mode [expr {$opt eq "-widthGroup" ? 1 : 2}]
                         if {![info exists ::gcl::size_groups($val,$mode)]} {
@@ -467,7 +467,7 @@ namespace eval gcl {
                                 set ::gcl::range_round($ptr) $val
                             }
                         }
-                    } elseif {$opt eq "-text" && $type eq "text"} {
+                    } elseif {$opt eq "-text" && ($type eq "text" || $type eq "sourceView")} {
                         set buf [gtk_ffi::call gtk_text_view_get_buffer pointer pointer $ptr]
                         gtk_ffi::call gtk_text_buffer_set_text void pointer $buf string $val int -1
                     }

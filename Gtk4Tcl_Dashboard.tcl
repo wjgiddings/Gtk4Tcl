@@ -25,32 +25,92 @@ package require Gtk4Tcl
 gcl::init
 source [file join [file dirname [info script]] demos integration master_components.tcl]
 
-# --- Exit Guard ---
-# Prevent sourced demos from killing the dashboard via 'exit'
+# --- Exit Guard & Process Cleanup ---
 rename ::exit ::gcl::real_exit
 set ::gcl::exit_allowed 0
-proc ::exit {args} {
-    if {$::gcl::exit_allowed} {
-        ::gcl::real_exit {*}$args
-    } else {
-        # If we are in the dashboard, 'exit' usually means 'close this demo window'
-        # We look for any window that is NOT the dashboard and destroy it.
-        set found 0
-        foreach ptr [array names ::gcl::ptr_to_cmd] {
-            if {![info exists ::gcl::ptr_to_type($ptr)]} { continue }
-            set type $::gcl::ptr_to_type($ptr)
-            if {$type eq "window" && $ptr != [gcl::get_ptr $::db_win]} {
-                set cmd $::gcl::ptr_to_cmd($ptr)
-                if {[info commands ::$cmd] ne ""} {
-                    $cmd destroy
-                    set found 1
+
+set ::spawned_channels {}
+set ::spawned_pids {}
+
+proc cleanup_spawned_demos {} {
+    global spawned_channels spawned_pids
+    # 1. Close open pipeline channels and kill known PIDs
+    foreach ch $spawned_channels {
+        catch {
+            set pids [pid $ch]
+            foreach p $pids {
+                catch { exec kill -9 $p }
+            }
+            close $ch
+        }
+    }
+    set spawned_channels {}
+
+    foreach p $spawned_pids {
+        catch { exec kill -9 $p }
+    }
+    set spawned_pids {}
+
+    # 2. Cleanup temp PID files from disk
+    set glob_pids [glob -nocomplain "/tmp/gtk4tcl_dashboard_*_pids"]
+    foreach f $glob_pids {
+        catch {
+            set fp [open $f r]
+            set file_pids [read $fp]
+            close $fp
+            file delete -force $f
+            foreach p $file_pids {
+                set p [string trim $p]
+                if {$p ne "" && [string is integer -strict $p]} {
+                    catch { exec kill -9 $p }
                 }
             }
         }
-        if {!$found} {
-            puts "Dashboard: Process exit blocked (use dashboard close button to quit)."
-        }
     }
+
+    # 3. Comprehensive process pattern cleanup fallback
+    catch { exec pkill -9 -f "tclsh .*demos" }
+    catch { exec pkill -9 -f "tclsh .*card_demo" }
+    catch { exec pkill -9 -f "tclsh .*master_components" }
+    catch { exec pkill -9 -f "tclsh .*_demo.tcl" }
+}
+gcl::on_shutdown cleanup_spawned_demos
+
+# Function to launch a demo in a fully isolated background process
+proc launch_demo {rel_path args} {
+    global db_win spawned_channels spawned_pids
+    set full_path [file normalize [file join [pwd] "demos" $rel_path]]
+    puts "Launching $full_path..."
+    
+    if {[catch {
+        set old_libpath ""
+        if {[info exists ::env(TCLLIBPATH)]} { set old_libpath $::env(TCLLIBPATH) }
+        set ::env(TCLLIBPATH) [file normalize [pwd]]
+        
+        # Open pipe in non-blocking mode to keep channel handle for cleanup
+        set pipe [open "|tclsh [list $full_path]" r]
+        fconfigure $pipe -blocking 0
+        lappend spawned_channels $pipe
+        
+        set pids [pid $pipe]
+        foreach p $pids {
+            lappend spawned_pids $p
+        }
+        
+        if {$old_libpath ne ""} {
+            set ::env(TCLLIBPATH) $old_libpath
+        } else {
+            unset ::env(TCLLIBPATH)
+        }
+    } err]} {
+        puts "Error launching demo: $err"
+    }
+}
+
+proc ::exit {args} {
+    cleanup_spawned_demos
+    set ::gcl::exit_allowed 1
+    ::gcl::real_exit {*}$args
 }
 
 # Define CSS for the dashboard
@@ -105,8 +165,16 @@ set css {
 }
 
 # Create the main window
-set db_win [gcl::window -title "Gtk4Tcl Dashboard" -width 900 -height 700 -style $css]
-$db_win signal_connect destroy {} { set ::gcl::exit_allowed 1; exit }
+set db_win [gcl::window -title "Gtk4Tcl Dashboard" -width 900 -height 700 -style $css -onClose {
+    cleanup_spawned_demos
+    set ::gcl::exit_allowed 1
+    ::gcl::real_exit 0
+}]
+$db_win signal_connect destroy {} { 
+    cleanup_spawned_demos
+    set ::gcl::exit_allowed 1
+    ::gcl::real_exit 0
+}
 
 set db_vbox [gcl::box -orientation vertical]
 $db_win add $db_vbox
@@ -199,10 +267,75 @@ $db_nb add $master_view -label "Master Suite"
 # Track which tabs are loaded
 array set tab_loaded {0 0 1 0 2 0 3 0 4 0 5 0 6 0 7 0}
 
-# Helper to add cards
+# Filter matcher for demo categories
+proc filter_demo_match {subdir fname filter} {
+    if {$filter eq "" || $filter eq "*"} { return 1 }
+    set f [string tolower $fname]
+    if {$subdir eq "widgets"} {
+        if {$filter eq "buttons"   && [regexp {button|switch|scale|shortcut_label|toggle} $f]} { return 1 }
+        if {$filter eq "layouts"   && [regexp {box|grid|frame|paned|flowbox|stack|notebook|overlay|scrolled|revealer|expander|fixed|viewport|headerbar} $f]} { return 1 }
+        if {$filter eq "lists"     && [regexp {combobox|dropdown|list|columnview|gridview|tree|table|spreadsheet|shuttle} $f]} { return 1 }
+        if {$filter eq "text"      && [regexp {label|text|sourceview|markdown|rich_text|latex} $f]} { return 1 }
+        if {$filter eq "dialogs"   && [regexp {window|dialog|infobar|actionbar|assistant} $f]} { return 1 }
+        if {$filter eq "advanced"  && ![regexp {button|switch|scale|shortcut_label|toggle|box|grid|frame|paned|flowbox|stack|notebook|overlay|scrolled|revealer|expander|fixed|viewport|headerbar|combobox|dropdown|list|columnview|gridview|tree|table|spreadsheet|shuttle|label|text|sourceview|markdown|rich_text|latex|window|dialog|infobar|actionbar|assistant} $f]} { return 1 }
+    } elseif {$subdir eq "commands"} {
+        if {$filter eq "system"    && [regexp {debug|monitors|shortcuts|keyfile|clipboard|app_settings|profile|lint|config} $f]} { return 1 }
+        if {$filter eq "uiconstruct" && ![regexp {debug|monitors|shortcuts|keyfile|clipboard|app_settings|profile|lint|config} $f]} { return 1 }
+    } elseif {$subdir eq "graphics"} {
+        if {$filter eq "redbook"   && [regexp {redbook} $f]} { return 1 }
+        if {$filter eq "canvas"    && [regexp {canvas|vector|cairo|custom_draw} $f]} { return 1 }
+        if {$filter eq "nehe"      && [regexp {nehe} $f]} { return 1 }
+        if {$filter eq "gl"        && [regexp {gl|3d|opengl} $f] && ![regexp {nehe} $f] && ![regexp {redbook} $f]} { return 1 }
+        if {$filter eq "images"    && [regexp {pixbuf|image|picture|icon|svg|filmstrip} $f]} { return 1 }
+        if {$filter eq "print"     && [regexp {print} $f]} { return 1 }
+        if {$filter eq "misc"      && ![regexp {canvas|vector|cairo|custom_draw|gl|3d|opengl|pixbuf|image|picture|icon|svg|filmstrip|print|redbook} $f]} { return 1 }
+    } elseif {$subdir eq "games"} {
+        if {$filter eq "arcade"    && [regexp {asteroids|breakout|invaders|missile|pacman|pong|gl_catch} $f]} { return 1 }
+        if {$filter eq "board"     && ![regexp {asteroids|breakout|invaders|missile|pacman|pong|gl_catch} $f]} { return 1 }
+    } elseif {$subdir eq "integration"} {
+        if {$filter eq "data"      && [regexp {flowbox|list_tree|sorter|file_explorer|table|filtering|model|data} $f]} { return 1 }
+        if {$filter eq "web"       && [regexp {web|bridge} $f]} { return 1 }
+        if {$filter eq "editors"   && ![regexp {flowbox|list_tree|sorter|file_explorer|table|filtering|model|data|web|bridge} $f]} { return 1 }
+    }
+    return 0
+}
+
+# Helper to add filtered cards to a grid
+proc add_filtered_demo_cards {subdir grid_target var_name filter} {
+    upvar $var_name cards
+    set files [lsort [glob -nocomplain demos/$subdir/*.tcl]]
+    set row 0
+    set col 0
+    set max_cols 4
+    foreach fpath $files {
+        set fname [file tail $fpath]
+        if {![filter_demo_match $subdir $fname $filter]} continue
+
+        set label_text [string map {"_demo.tcl" "" ".tcl" ""} $fname]
+        set label_text [string map {"_" " "} $label_text]
+        set label_text [string totitle $label_text]
+        
+        set card [gcl::box -orientation horizontal -spacing 2 -styleClass "demo-card"]
+        set run_btn [gcl::button -text $label_text -styleClass "demo-btn" -onClicked "launch_demo $subdir/$fname"]
+        set src_btn [gcl::button -iconName "text-x-script-symbolic" -styleClass "src-btn" -onClicked "show_source $subdir/$fname" -tooltip "View Source"]
+        
+        $card add $run_btn -expand 1 -fill 1
+        $card add $src_btn
+        
+        $grid_target add $card -column $col -row $row
+        lappend cards "$subdir/$fname" $card
+        
+        incr col
+        if {$col >= $max_cols} {
+            set col 0
+            incr row
+        }
+    }
+}
+
+# Helper to populate tab with sub-notebook groups
 proc populate_tab {args} {
     global tab_loaded sw_widgets sw_commands sw_graphics sw_media sw_games sw_integration sw_samples demo_cards
-    # The index is always the last argument in the switch-page signal
     set index [lindex $args end]
     if {![string is integer -strict $index]} { return }
     if {[info exists tab_loaded($index)] && $tab_loaded($index)} return
@@ -210,19 +343,55 @@ proc populate_tab {args} {
     
     ::switch -- $index {
         0 { 
-            set flow [gcl::grid -columnSpacing 10 -rowSpacing 10 -style "padding: 15px;"]
-            $sw_widgets add $flow
-            add_demo_cards "widgets" $flow demo_cards
+            set sub_nb [gcl::notebook]
+            foreach {label grp} {
+                "Buttons & Inputs" "buttons"
+                "Containers & Layout" "layouts"
+                "Lists & Data" "lists"
+                "Text & Display" "text"
+                "Dialogs & Windows" "dialogs"
+                "Advanced & Misc" "advanced"
+            } {
+                set sw [gcl::scrolledWindow]
+                set flow [gcl::grid -columnSpacing 10 -rowSpacing 10 -style "padding: 15px;"]
+                $sw add $flow
+                add_filtered_demo_cards "widgets" $flow demo_cards $grp
+                $sub_nb add $sw -label $label
+            }
+            $sw_widgets add $sub_nb
         }
         1 { 
-            set flow [gcl::grid -columnSpacing 10 -rowSpacing 10 -style "padding: 15px;"]
-            $sw_commands add $flow
-            add_demo_cards "commands" $flow demo_cards
+            set sub_nb [gcl::notebook]
+            foreach {label grp} {
+                "System & Environment" "system"
+                "UI Construction" "uiconstruct"
+            } {
+                set sw [gcl::scrolledWindow]
+                set flow [gcl::grid -columnSpacing 10 -rowSpacing 10 -style "padding: 15px;"]
+                $sw add $flow
+                add_filtered_demo_cards "commands" $flow demo_cards $grp
+                $sub_nb add $sw -label $label
+            }
+            $sw_commands add $sub_nb
         }
         2 {
-            set flow [gcl::grid -columnSpacing 10 -rowSpacing 10 -style "padding: 15px;"]
-            $sw_graphics add $flow
-            add_demo_cards "graphics" $flow demo_cards
+            set sub_nb [gcl::notebook]
+            foreach {label grp} {
+                "Canvas & Drawing" "canvas"
+                "3D & OpenGL" "gl"
+                "NeHe Demos" "nehe"
+                "Red Book Demos" "redbook"
+                "Images & Pixbuf" "images"
+                "Printing" "print"
+                "Graphics Misc" "misc"
+            } {
+                set sw [gcl::scrolledWindow]
+                set flow [gcl::grid -columnSpacing 10 -rowSpacing 10 -style "padding: 15px;"]
+                $sw add $flow
+                add_filtered_demo_cards "graphics" $flow demo_cards $grp
+                $sub_nb add $sw -label $label
+            }
+            $sw_graphics add $sub_nb
         }
         3 {
             set flow [gcl::grid -columnSpacing 10 -rowSpacing 10 -style "padding: 15px;"]
@@ -230,14 +399,33 @@ proc populate_tab {args} {
             add_demo_cards "media" $flow demo_cards
         }
         4 {
-            set flow [gcl::grid -columnSpacing 10 -rowSpacing 10 -style "padding: 15px;"]
-            $sw_games add $flow
-            add_demo_cards "games" $flow demo_cards
+            set sub_nb [gcl::notebook]
+            foreach {label grp} {
+                "Arcade & Action" "arcade"
+                "Board & Puzzle" "board"
+            } {
+                set sw [gcl::scrolledWindow]
+                set flow [gcl::grid -columnSpacing 10 -rowSpacing 10 -style "padding: 15px;"]
+                $sw add $flow
+                add_filtered_demo_cards "games" $flow demo_cards $grp
+                $sub_nb add $sw -label $label
+            }
+            $sw_games add $sub_nb
         }
         5 { 
-            set flow [gcl::grid -columnSpacing 10 -rowSpacing 10 -style "padding: 15px;"]
-            $sw_integration add $flow
-            add_demo_cards "integration" $flow demo_cards
+            set sub_nb [gcl::notebook]
+            foreach {label grp} {
+                "Data & Filesystem" "data"
+                "Web & IPC" "web"
+                "Editors & Styling" "editors"
+            } {
+                set sw [gcl::scrolledWindow]
+                set flow [gcl::grid -columnSpacing 10 -rowSpacing 10 -style "padding: 15px;"]
+                $sw add $flow
+                add_filtered_demo_cards "integration" $flow demo_cards $grp
+                $sub_nb add $sw -label $label
+            }
+            $sw_integration add $sub_nb
         }
         6 {
             set flow [gcl::grid -columnSpacing 10 -rowSpacing 10 -style "padding: 15px;"]
@@ -245,7 +433,6 @@ proc populate_tab {args} {
             add_demo_cards "samples" $flow demo_cards
         }
         7 {
-            # Master suite data population
             master_demo::populate_perf_store_delayed
         }
     }
@@ -303,27 +490,9 @@ proc source_safely {fpath parent_win} {
     # The interp will live as long as the dashboard.
 }
 
-# Function to launch a demo in a fully isolated background process
-proc launch_demo {rel_path args} {
-    global db_win
-    set full_path [file normalize [file join [pwd] "demos" $rel_path]]
-    puts "Launching $full_path..."
-    
-    # Isolate via separate OS background process to prevent GObject/FFI context collisions
-    if {[catch {
-        set old_libpath ""
-        if {[info exists ::env(TCLLIBPATH)]} { set old_libpath $::env(TCLLIBPATH) }
-        set ::env(TCLLIBPATH) [file normalize [pwd]]
-        exec tclsh $full_path &
-        if {$old_libpath ne ""} {
-            set ::env(TCLLIBPATH) $old_libpath
-        } else {
-            unset ::env(TCLLIBPATH)
-        }
-    } err]} {
-        puts "Error launching demo: $err"
-    }
-}
+
+
+
 
 proc show_source {rel_path args} {
     global db_win
@@ -454,6 +623,7 @@ populate_tab "" "" 3
 populate_tab "" "" 4
 populate_tab "" "" 5
 populate_tab "" "" 6
+populate_tab "" "" 7
 
 $db_win show
 gcl::mainLoop

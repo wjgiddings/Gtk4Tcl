@@ -1,1 +1,0 @@
-package require Gtk4Tcl; set p [gtk_ffi::call gtk_css_provider_new pointer]; puts "Loading CSS..."; gtk_ffi::call gtk_css_provider_load_from_string void pointer $p string "window { color: red; }"; puts "SUCCESS"

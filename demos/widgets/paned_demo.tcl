@@ -15,7 +15,7 @@ $outer add [gcl::label -text "<b>Standard Paned (horizontal, -position 200):</b>
 
 # 1. Standard Paned
 # A horizontal split pane with initial divider position
-set pan1 [gcl::paned -orientation 0 -position 200]
+set pan1 [gcl::paned -orientation 0 -position 0.3]
 set left_box [gcl::box -orientation vertical -spacing 5 \
     -style "box { padding: 10px; }"]
 $left_box add [gcl::label -text "<b>Left Panel</b>" -useMarkup 1]
@@ -34,7 +34,7 @@ $outer add [gcl::label -text "<b>CSS Styled Paned (dark sidebar):</b>" -useMarku
 
 # 2. CSS Styled Paned
 # Dark sidebar + light content area
-set pan2 [gcl::paned -orientation 0 -position 180 \
+set pan2 [gcl::paned -orientation 0 -position 0.25 \
     -style "
     paned {
         background-color: #f8f9fa;

@@ -36,7 +36,7 @@ $win add $outer
 # --- 1. Info Bar with Revealer ---
 set rev_info [gcl::revealer -transitionType "slide-down"]
 set ib_info [gcl::infoBar -messageType 0 -showCloseButton 1]
-$ib_info add_css_class "info"
+$ib_info addCssClass "info"
 set info_box [gcl::box -orientation horizontal -spacing 12 -margin 10]
 $info_box add [gcl::image -iconName "dialog-information-symbolic"]
 $info_box add [gcl::label -text "A new security patch is available for your system."]
@@ -47,7 +47,7 @@ $outer add $rev_info
 # --- 2. Warning Bar with Revealer ---
 set rev_warn [gcl::revealer -transitionType "slide-down"]
 set ib_warn [gcl::infoBar -messageType 1 -showCloseButton 1]
-$ib_warn add_css_class "warning"
+$ib_warn addCssClass "warning"
 set warn_box [gcl::box -orientation horizontal -spacing 12 -margin 10]
 $warn_box add [gcl::image -iconName "dialog-warning-symbolic"]
 $warn_box add [gcl::label -text "<b>Security Warning:</b> Unrecognized login attempt detected." -useMarkup 1]
@@ -69,8 +69,8 @@ $content add $btn_grid
 
 # Setup close signals (GtkInfoBar emits 'response' or we can connect to close button)
 # In Gtk4Tcl, the close button on InfoBar emits a response signal.
-$ib_info signal_connect "response" {int} [subst { $rev_info configure -revealChild 0 }]
-$ib_warn signal_connect "response" {int} [subst { $rev_warn configure -revealChild 0 }]
+$ib_info signalConnect "response" {int} [subst { $rev_info configure -revealChild 0 }]
+$ib_warn signalConnect "response" {int} [subst { $rev_warn configure -revealChild 0 }]
 
 $win show
 gcl::mainLoop

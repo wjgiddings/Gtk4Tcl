@@ -1,156 +1,192 @@
 # Gtk4Tcl - A modern GTK4 bridge for Tcl.
-# Copyright 2026 William Giddings <gtk4tcl@gmail.com>
-# 
-# This program is free software; you can redistribute it and/or modify
-# it under the terms of the GNU General Public License as published by
-# the Free Software Foundation; either version 3 of the License, or
-# (at your option) any later version.
-# 
-# This program is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
-# 
-# You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
-# MA 02110-1301, USA.
+# Copyright (C) 2026 by William Giddings <gtk4tcl@gmail.com>
+#
+# Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted.
+#
+# THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
-# Gtk4Tcl_Spell.tcl - Spellchecking extension for Gtk4Tcl using libspelling-1
-# This replaces the manual Enchant implementation with native libspelling support.
+# Gtk4Tcl_Spell.tcl - Spellchecking extension for Gtk4Tcl using libgtkspell3-3 and libenchant-2
+# Replaces libspelling-1 with gtkspell-3 + enchant-2.
 
 namespace eval gcl {
     variable spelling_lib_loaded 0
-    variable spelling_checker 0
-    array set spelling_adapter {}
+    variable enchant_lib_loaded 0
+    variable enchant_broker 0
+    variable enchant_dict 0
+    variable active_lang "en_US"
+    array set spelling_checkers {}
 
-    # --- Load libspelling-1 ---
-    foreach lib {libspelling-1.so.1 libspelling-1.so} {
+    # --- Load libgtkspell3-3 ---
+    foreach lib {libgtkspell3-3.so.0 libgtkspell3-3.so} {
         if {![catch {gtk_ffi::dlopen $lib}]} { 
             set spelling_lib_loaded 1
-            # Initialize libspelling
-            if {[catch {gtk_ffi::call spelling_init void}]} {
-                # spelling_init might not be required in all versions
-            }
             break 
         }
     }
     
-    if {!$spelling_lib_loaded} { 
-        puts "WARNING: Could not find libspelling-1. Please ensure it is installed." 
+    # --- Load libenchant-2 ---
+    foreach lib {libenchant-2.so.2 libenchant-2.so} {
+        if {![catch {gtk_ffi::dlopen $lib}]} { 
+            set enchant_lib_loaded 1
+            break 
+        }
+    }
+
+    if {!$spelling_lib_loaded || !$enchant_lib_loaded} { 
+        puts "WARNING: Could not find libgtkspell3-3 or libenchant-2." 
         return
     }
 
-    ## @brief Initializes the spell checker.
+    ## @brief Initializes the spell checker dictionary.
     proc spell_init {{lang ""}} {
-        variable spelling_checker
-        if {$spelling_checker == 0} {
-            set spelling_checker [gtk_ffi::call spelling_checker_get_default pointer]
-        }
+        variable enchant_broker
+        variable enchant_dict
+        variable active_lang
+        
         if {$lang ne ""} {
-            gtk_ffi::call spelling_checker_set_language void pointer $spelling_checker string $lang
+            set active_lang $lang
         }
-        return [expr {$spelling_checker != 0}]
+        
+        if {$enchant_broker == 0} {
+            set enchant_broker [gtk_ffi::call enchant_broker_init pointer]
+        }
+        
+        if {$enchant_broker != 0} {
+            if {$enchant_dict != 0} {
+                gtk_ffi::call enchant_broker_free_dict void pointer $enchant_broker pointer $enchant_dict
+                set enchant_dict 0
+            }
+            set enchant_dict [gtk_ffi::call enchant_broker_request_dict pointer pointer $enchant_broker string $active_lang]
+        }
+        return [expr {$enchant_dict != 0}]
     }
 
     ## @brief Sets the underline style for the spellchecker.
-    # @param style One of: none(0), single(1), double(2), wavy(4)
     proc set_spell_underline {wid style} {
-        variable spelling_adapter
-        variable spell_underline_style
-        
-        set map {none 0 single 1 double 2 wavy 4 error 4}
-        if {[dict exists $map $style]} {
-            set val [dict get $map $style]
-        } else {
-            set val $style
-        }
-        set spell_underline_style($wid) $val
-        
-        if {[info exists spelling_adapter($wid)]} {
-            set tag [gtk_ffi::call spelling_text_buffer_adapter_get_tag pointer pointer $spelling_adapter($wid)]
-            if {$tag != 0} {
-                gtk_ffi::set_property $tag "underline" int $val
-            }
-        }
+        # GtkSpell3 manages its own internal tag styles.
     }
 
-    ## @brief Enables spell checking for a GtkTextView (or GtkSourceView).
+    ## @brief Enables spell checking for a GtkTextView.
     proc enable_spellchecking {wid {bool 1}} {
-        variable spelling_checker
-        variable spelling_adapter
-        variable spell_underline_style
-        
-        if {$spelling_checker == 0} { spell_init }
-        if {![info exists spell_underline_style($wid)]} { set spell_underline_style($wid) 4 }
+        variable spelling_checkers
+        variable active_lang
         
         set ptr [gcl::get_ptr $wid]
-        set buf [gtk_ffi::call gtk_text_view_get_buffer pointer pointer $ptr]
         
         if {!$bool} {
-            if {[info exists spelling_adapter($wid)]} {
-                gtk_ffi::call spelling_text_buffer_adapter_set_enabled void pointer $spelling_adapter($wid) bool 0
-                # We don't unref here to avoid complexity, just disable
+            if {[info exists spelling_checkers($wid)]} {
+                gtk_ffi::call gtk_spell_checker_detach void pointer $spelling_checkers($wid)
+                unset spelling_checkers($wid)
             }
             return
         }
         
-        if {![info exists spelling_adapter($wid)]} {
-            # Create new adapter
-            # Note: libspelling expects GtkSourceBuffer, but usually works with GtkTextBuffer
-            set adapter [gtk_ffi::call spelling_text_buffer_adapter_new pointer pointer $buf pointer $spelling_checker]
-            set spelling_adapter($wid) $adapter
+        if {![info exists spelling_checkers($wid)]} {
+            spell_init
             
-            # Setup suggestions menu
-            set menu [gtk_ffi::call spelling_text_buffer_adapter_get_menu_model pointer pointer $adapter]
-            gtk_ffi::call gtk_text_view_set_extra_menu void pointer $ptr pointer $menu
+            set checker [gtk_ffi::call gtk_spell_checker_new pointer]
+            if {$checker == 0} { return }
             
-            # Insert action group for "spelling" actions
-            gtk_ffi::call gtk_widget_insert_action_group void pointer $ptr string "spelling" pointer $adapter
+            set err_ptr [gcl::malloc 8]
+            gtk_ffi::call gtk_spell_checker_set_language bool pointer $checker string $active_lang pointer $err_ptr
+            gcl::free $err_ptr
             
-            # Customize the error tag style (ensure wavy underline)
-            set tag [gtk_ffi::call spelling_text_buffer_adapter_get_tag pointer pointer $adapter]
-            if {$tag != 0} {
-                gtk_ffi::set_property $tag "underline" int $spell_underline_style($wid)
-                gtk_ffi::set_property $tag "underline-set" bool 1
-                gtk_ffi::set_property $tag "underline-rgba" rgba "red"
+            set ok [gtk_ffi::call gtk_spell_checker_attach bool pointer $checker pointer $ptr]
+            if {$ok} {
+                set spelling_checkers($wid) $checker
+            } else {
+                gtk_ffi::call g_object_unref void pointer $checker
             }
         }
-        
-        gtk_ffi::call spelling_text_buffer_adapter_set_enabled void pointer $spelling_adapter($wid) bool 1
     }
 
     ## @brief Returns the currently active language.
     proc get_spell_lang {} {
-        variable spelling_checker
-        if {$spelling_checker == 0} { return "" }
-        return [gtk_ffi::call spelling_checker_get_language string pointer $spelling_checker]
+        variable active_lang
+        return $active_lang
     }
 
-    ## @brief Placeholder for manual word check (libspelling handles this automatically in the view)
+    ## @brief Checks a word.
     proc spell_check_word {word} {
-        variable spelling_checker
-        if {$spelling_checker == 0} { spell_init }
-        return [gtk_ffi::call spelling_checker_check_word bool pointer $spelling_checker string $word]
+        variable enchant_dict
+        if {$enchant_dict == 0} { spell_init }
+        if {$enchant_dict == 0} { return 1 }
+        set res [gtk_ffi::call enchant_dict_check int pointer $enchant_dict string $word int -1]
+        return [expr {$res == 0}]
     }
 
-    ## @brief Placeholder for manual suggestions
+    ## @brief Returns corrections suggestions.
     proc spell_suggest {word} {
-        variable spelling_checker
-        if {$spelling_checker == 0} { spell_init }
-        set strv [gtk_ffi::call spelling_checker_list_corrections pointer pointer $spelling_checker string $word]
-        if {$strv == 0} { return {} }
+        variable enchant_dict
+        if {$enchant_dict == 0} { spell_init }
+        if {$enchant_dict == 0} { return {} }
+        
+        set count_ptr [gcl::malloc 8]
+        set suggest_list [gtk_ffi::call enchant_dict_suggest pointer pointer $enchant_dict string $word int -1 pointer $count_ptr]
+        gcl::free $count_ptr
+        
+        if {$suggest_list == 0} { return {} }
         
         set res {}
         set i 0
         while {1} {
-            set item [gtk_ffi::get_strv_item $strv $i]
+            set item [gtk_ffi::get_strv_item $suggest_list $i]
             if {$item eq ""} { break }
             lappend res $item
             incr i
         }
-        # In libspelling, corrections list might need freeing with g_strfreev
-        gtk_ffi::call g_strfreev void pointer $strv
+        
+        gtk_ffi::call enchant_dict_free_string_list void pointer $enchant_dict pointer $suggest_list
         return $res
+    }
+
+    ## @brief Adds a word to the personal dictionary.
+    proc spell_add_word {word} {
+        variable enchant_dict
+        if {$enchant_dict == 0} { spell_init }
+        if {$enchant_dict == 0} { return }
+        gtk_ffi::call enchant_dict_add void pointer $enchant_dict string $word int -1
+    }
+
+    ## @brief Ignores a word for the active session.
+    proc spell_ignore_word {word} {
+        variable enchant_dict
+        if {$enchant_dict == 0} { spell_init }
+        if {$enchant_dict == 0} { return }
+        gtk_ffi::call enchant_dict_add_to_session void pointer $enchant_dict string $word int -1
+    }
+
+    ## @brief Loads a custom Personal Word List (PWL) dictionary.
+    proc spell_load_pwl {filepath} {
+        variable enchant_broker
+        variable enchant_dict
+        if {$enchant_broker == 0} {
+            set enchant_broker [gtk_ffi::call enchant_broker_init pointer]
+        }
+        if {$enchant_broker == 0} { return 0 }
+        if {$enchant_dict != 0} {
+            gtk_ffi::call enchant_broker_free_dict void pointer $enchant_broker pointer $enchant_dict
+            set enchant_dict 0
+        }
+        set enchant_dict [gtk_ffi::call enchant_broker_request_pwl_dict pointer pointer $enchant_broker string $filepath]
+        return [expr {$enchant_dict != 0}]
+    }
+
+    ## @brief Returns a list of available languages on the system.
+    proc get_available_languages {} {
+        if {[catch {exec enchant-lsmod-2 -list-dicts} output]} {
+            return {en_US en_GB fr_FR de_DE es_ES it_IT}
+        }
+        set res {}
+        foreach line [split $output "\n"] {
+            set line [string trim $line]
+            if {$line eq ""} continue
+            set parts [split $line]
+            set lang [lindex $parts 0]
+            if {$lang ne ""} {
+                lappend res $lang
+            }
+        }
+        return [lsort -unique $res]
     }
 }

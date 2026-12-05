@@ -1,5 +1,5 @@
 #!/usr/bin/tclsh
-# Gtk4Tcl Demo: Custom Widget Framework
+# Gtk4Tcl Demo: Custom Widget Framework using TclOO
 # Demonstrates defining a composite widget with custom options.
 
 set auto_path [linsert $auto_path 0 [file normalize [file join [file dirname [info script]] .. ..]]]
@@ -7,20 +7,11 @@ package require Gtk4Tcl
 
 gcl::init
 
-# 1. Define a "StatusCard" widget
-# The spec maps options to scripts: { val ptr { ... } }
-gcl::defineWidget StatusCard {
-    -title { {val ptr} { 
-        set widgets [gcl::cget_widget $ptr box -data]
-        [dict get $widgets title] configure -text $val 
-    }}
-    -status { {val ptr} {
-        set widgets [gcl::cget_widget $ptr box -data]
-        [dict get $widgets status] configure -text $val
-    }}
-    -color { {val ptr} {
-        gcl::apply_css $ptr "box { background-color: $val; border-radius: 12px; padding: 20px; border: 1px solid rgba(255,255,255,0.1); color: white; }"
-    }}
+# 1. Define a "StatusCard" widget using TclOO Megawidgets
+gcl::defineOOWidget StatusCard {
+    -title "Default"
+    -status "Unknown"
+    -color "#2d3436"
 } {
     # Constructor
     set root [gcl::box -orientation vertical -spacing 5]
@@ -30,10 +21,22 @@ gcl::defineWidget StatusCard {
     $root add $lbl_title
     $root add $lbl_status
     
-    # Store internal widgets in the data field of the root
-    $root configure -data [list title $lbl_title status $lbl_status]
+    my registerComponent title $lbl_title
+    my registerComponent status $lbl_status
     
     return $root
+}
+
+oo::define ::gcl::oo::StatusCard {
+    method setTitle {val} {
+        [my component title] configure -text $val
+    }
+    method setStatus {val} {
+        [my component status] configure -text $val
+    }
+    method setColor {val} {
+        gcl::apply_css [self] "box { background-color: $val; border-radius: 12px; padding: 20px; border: 1px solid rgba(255,255,255,0.1); color: white; }"
+    }
 }
 
 # 2. Use the new widget!

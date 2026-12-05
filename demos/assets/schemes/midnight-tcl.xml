@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  midnight-tcl.xml — Custom Gtk4Tcl colour scheme example
+  A cool-dark "midnight" palette with vibrant accent colours.
+  Install by registering the containing directory with gcl::addSchemeSearchPath.
+-->
+<style-scheme id="midnight-tcl" _name="Midnight (Tcl)" version="1.0">
+  <author>Gtk4Tcl Example</author>
+  <_description>Cool dark scheme with vibrant accent highlights</_description>
+
+  <metadata>
+    <property name="variant">dark</property>
+  </metadata>
+
+  <!-- ── Palette ── -->
+  <color name="bg0"          value="#0d1117"/>  <!-- editor background        -->
+  <color name="bg1"          value="#161b22"/>  <!-- gutter / alternate bg    -->
+  <color name="bg2"          value="#21262d"/>  <!-- selection / current-line -->
+  <color name="fg0"          value="#c9d1d9"/>  <!-- default text             -->
+  <color name="fg1"          value="#8b949e"/>  <!-- comments / line numbers  -->
+  <color name="cyan"         value="#79c0ff"/>  <!-- identifiers / variables  -->
+  <color name="green"        value="#7ee787"/>  <!-- strings                  -->
+  <color name="yellow"       value="#e3b341"/>  <!-- constants / numbers      -->
+  <color name="orange"       value="#ffa657"/>  <!-- special chars            -->
+  <color name="red"          value="#ff7b72"/>  <!-- errors / keywords        -->
+  <color name="purple"       value="#d2a8ff"/>  <!-- types / preprocessor     -->
+  <color name="white"        value="#ffffff"/>
+  <color name="cursor-col"   value="#58a6ff"/>
+
+  <!-- ── Global settings ── -->
+  <style name="text"                      foreground="fg0"    background="bg0"/>
+  <style name="selection"                 background="bg2"/>
+  <style name="cursor"                    foreground="cursor-col"/>
+  <style name="secondary-cursor"          foreground="fg1"/>
+  <style name="line-numbers"              foreground="fg1"    background="bg1"/>
+  <style name="current-line"              background="bg2"/>
+  <style name="current-line-number"       foreground="fg0"    background="bg2"/>
+  <style name="draw-spaces"               foreground="fg1"/>
+  <style name="right-margin"              foreground="fg1"    background="bg1"/>
+  <style name="background-pattern"        background="bg1"/>
+
+  <!-- ── Bracket matching ── -->
+  <style name="bracket-match"             foreground="white"  background="bg2"  bold="true"/>
+  <style name="bracket-mismatch"          foreground="white"  background="red"/>
+
+  <!-- ── Search ── -->
+  <style name="search-match"              foreground="bg0"    background="yellow"/>
+
+  <!-- ── Comments ── -->
+  <style name="def:comment"               foreground="fg1"    italic="true"/>
+  <style name="def:shebang"               foreground="fg1"    italic="true"  bold="true"/>
+  <style name="def:doc-comment-element"   foreground="fg1"    italic="true"/>
+
+  <!-- ── Constants ── -->
+  <style name="def:constant"              foreground="yellow"/>
+  <style name="def:string"                foreground="green"/>
+  <style name="def:special-char"          foreground="orange"/>
+  <style name="def:special-constant"      foreground="orange"/>
+  <style name="def:floating-point"        foreground="yellow"/>
+  <style name="def:number"                foreground="yellow"/>
+  <style name="def:boolean"               foreground="orange"/>
+
+  <!-- ── Identifiers ── -->
+  <style name="def:identifier"            foreground="cyan"/>
+
+  <!-- ── Keywords / Statements ── -->
+  <style name="def:statement"             foreground="red"    bold="true"/>
+  <style name="def:keyword"               foreground="red"    bold="true"/>
+
+  <!-- ── Types ── -->
+  <style name="def:type"                  foreground="purple" bold="true"/>
+
+  <!-- ── Preprocessor ── -->
+  <style name="def:preprocessor"          foreground="purple"/>
+
+  <!-- ── Errors / Warnings ── -->
+  <style name="def:error"                 underline="error"   underline-color="red"/>
+  <style name="def:warning"               foreground="yellow" background="bg1"/>
+  <style name="def:note"                  foreground="yellow" bold="true"/>
+
+  <!-- ── Net addresses / Links ── -->
+  <style name="def:net-address"           foreground="cyan"   underline="single"/>
+
+  <!-- ── Markup ── -->
+  <style name="def:heading"               foreground="purple" bold="true"/>
+  <style name="def:link-text"             foreground="cyan"/>
+  <style name="def:inline-code"           foreground="cyan"/>
+
+  <!-- ── Language-specific overrides ── -->
+
+  <!-- Tcl: commands are identifiers, variables distinct from strings -->
+  <style name="sh:variable"              foreground="orange"/>
+  <style name="sh:variable-definition"   foreground="cyan"/>
+
+  <!-- JSON -->
+  <style name="json:keyname"             foreground="cyan"/>
+
+  <!-- Diff -->
+  <style name="diff:added-line"          foreground="green"/>
+  <style name="diff:removed-line"        foreground="red"/>
+  <style name="diff:changed-line"        foreground="yellow"/>
+  <style name="diff:diff-file"           use-style="def:type"/>
+  <style name="diff:location"            use-style="def:statement"/>
+
+</style-scheme>

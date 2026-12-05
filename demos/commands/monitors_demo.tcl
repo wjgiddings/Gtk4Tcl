@@ -41,8 +41,23 @@ if {[llength $monitors_info] == 0} {
         $vbox add [gcl::label -text "Refresh Rate: [format %.2f $refresh] Hz" -xalign 0]
         $vbox add [gcl::label -text "Scale Factor: ${scale}x" -xalign 0]
         
+        set btn [gcl::button -text "Identify Monitor $id" -styleClass "suggested-action" -style "button { margin-top: 10px; }"]
+        $btn configure -onClicked [list show_notif $id]
+        $vbox add $btn
+        
         $box add $frame
     }
+}
+
+proc show_notif {id} {
+    set nwin [gcl::window -title "Notification" -decorated 0]
+    set box [gcl::box -orientation vertical -halign center -valign center]
+    $nwin configure -child $box
+    set lbl [gcl::label -text "<span size='72000' weight='bold' color='white'>Hello from Monitor $id</span>" -useMarkup 1]
+    $box add $lbl
+    $nwin moveToMonitor $id
+    $nwin show
+    after 2000 [list catch [list $nwin destroy]]
 }
 
 set close_btn [gcl::button -text "Close" -style "button { margin-top: 10px; }"]

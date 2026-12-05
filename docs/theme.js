@@ -115,6 +115,36 @@
                 sessionStorage.setItem('sidebar-scroll', aside.scrollTop);
             });
         }
+
+        // --- Smooth Anchor Scrolling ---
+        document.querySelectorAll('a[href*="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                try {
+                    const targetUrl = new URL(this.href);
+                    const currentUrl = new URL(window.location.href);
+                    
+                    const isSamePage = targetUrl.origin === currentUrl.origin || 
+                                       (targetUrl.protocol === 'file:' && currentUrl.protocol === 'file:');
+                    
+                    if (isSamePage && targetUrl.pathname === currentUrl.pathname) {
+                        const hash = targetUrl.hash;
+                        if (hash) {
+                            // Escape special characters in CSS selector (e.g. colons, dots)
+                            const safeSelector = CSS.escape(decodeURIComponent(hash.substring(1)));
+                            const target = document.getElementById(decodeURIComponent(hash.substring(1))) || document.querySelector('#' + safeSelector);
+                            if (target) {
+                                e.preventDefault();
+                                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                history.pushState(null, null, hash);
+                                console.log("Smooth scrolled to:", hash);
+                            }
+                        }
+                    }
+                } catch (err) {
+                    console.error("Anchor click handler error:", err);
+                }
+            });
+        });
     });
 })();
 

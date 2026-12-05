@@ -81,7 +81,7 @@ proc init_level {n} {
         while {[expr {sqrt(($ax-400)**2 + ($ay-300)**2)}] < 150} { set ax [expr {rand()*800}]; set ay [expr {rand()*600}] }
         create_asteroid $ax $ay 3
     }
-    set ::ship_id [$::canvas create polygon $::ship_points -outline "white" -fill "" -width 2]
+    set ::ship_id [$::canvas create polygon {*}$::ship_points -outline "white" -fill "" -width 2]
     $::level_lbl configure -text "Level: $n"
 }
 

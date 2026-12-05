@@ -1,20 +1,9 @@
 # Gtk4Tcl - A modern GTK4 bridge for Tcl.
-# Copyright 2026 William Giddings <gtk4tcl@gmail.com>
-# 
-# This program is free software; you can redistribute it and/or modify
-# it under the terms of the GNU General Public License as published by
-# the Free Software Foundation; either version 3 of the License, or
-# (at your option) any later version.
-# 
-# This program is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
-# 
-# You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
-# MA 02110-1301, USA.
+# Copyright (C) 2026 by William Giddings <gtk4tcl@gmail.com>
+#
+# Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted.
+#
+# THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 #REF: Gtk4Tcl_GL.tcl
 # Modular OpenGL and 3D Math extension for Gtk4Tcl
@@ -94,6 +83,8 @@ namespace eval gcl {
         gcl::free $ptrptr
     }
     proc glCompileShader {shader} { gtk_ffi::call glCompileShader void uint $shader }
+    proc glGetShaderInfoLog {shader maxLength lengthPtr infoLogPtr} { gtk_ffi::call glGetShaderInfoLog void uint $shader int $maxLength pointer $lengthPtr pointer $infoLogPtr }
+    proc glGetProgramInfoLog {program maxLength lengthPtr infoLogPtr} { gtk_ffi::call glGetProgramInfoLog void uint $program int $maxLength pointer $lengthPtr pointer $infoLogPtr }
     proc glGetShaderiv {shader prop ptr} { gtk_ffi::call glGetShaderiv void uint $shader uint $prop pointer $ptr }
     proc glGetProgramiv {program prop ptr} { gtk_ffi::call glGetProgramiv void uint $program uint $prop pointer $ptr }
     proc glCreateProgram {} { return [gtk_ffi::call glCreateProgram uint] }
@@ -129,9 +120,18 @@ namespace eval gcl {
     # States & Capability
     proc glEnable {cap} { gtk_ffi::call glEnable void uint $cap }
     proc glDisable {cap} { gtk_ffi::call glDisable void uint $cap }
+    proc glBlendFunc {sfactor dfactor} { gtk_ffi::call glBlendFunc void uint $sfactor uint $dfactor }
+    proc glGetString {name} {
+        set ptr [gtk_ffi::call glGetString pointer uint $name]
+        if {$ptr != 0} { return [gtk_ffi::call g_strdup string pointer $ptr] }
+        return ""
+    }
     proc glGetError {} { return [gtk_ffi::call glGetError uint] }
+    proc glGetIntegerv {pname params} { gtk_ffi::call glGetIntegerv void uint $pname pointer $params }
     proc glDepthFunc {func} { gtk_ffi::call glDepthFunc void uint $func }
     proc glCullFace {mode} { gtk_ffi::call glCullFace void uint $mode }
+    proc glPolygonMode {face mode} { gtk_ffi::call glPolygonMode void uint $face uint $mode }
+    proc glLineWidth {width} { gtk_ffi::call glLineWidth void float $width }
 
     # VAOs
     proc glGenVertexArrays {n ptr} { gtk_ffi::call glGenVertexArrays void int $n pointer $ptr }
@@ -139,10 +139,27 @@ namespace eval gcl {
     proc glDeleteVertexArrays {n ptr} { gtk_ffi::call glDeleteVertexArrays void int $n pointer $ptr }
 
     # Textures
+    proc glActiveTexture {texture} { gtk_ffi::call glActiveTexture void uint $texture }
     proc glGenTextures {n ptr} { gtk_ffi::call glGenTextures void int $n pointer $ptr }
     proc glBindTexture {target texture} { gtk_ffi::call glBindTexture void uint $target uint $texture }
     proc glTexParameteri {target pname param} { gtk_ffi::call glTexParameteri void uint $target uint $pname int $param }
     proc glTexImage2D {target level internalformat width height border format type data} { gtk_ffi::call glTexImage2D void uint $target int $level int $internalformat int $width int $height int $border uint $format uint $type pointer $data }
+    proc glTexSubImage2D {target level xoffset yoffset width height format type data} { gtk_ffi::call glTexSubImage2D void uint $target int $level int $xoffset int $yoffset int $width int $height uint $format uint $type pointer $data }
+    proc glCopyTexImage2D {target level internalformat x y width height border} { gtk_ffi::call glCopyTexImage2D void uint $target int $level uint $internalformat int $x int $y int $width int $height int $border }
+    
+    # Framebuffers & Renderbuffers
+    proc glGenFramebuffers {n buffers} { gtk_ffi::call glGenFramebuffers void int $n pointer $buffers }
+    proc glBindFramebuffer {target framebuffer} { gtk_ffi::call glBindFramebuffer void uint $target uint $framebuffer }
+    proc glDeleteFramebuffers {n buffers} { gtk_ffi::call glDeleteFramebuffers void int $n pointer $buffers }
+    proc glGenRenderbuffers {n buffers} { gtk_ffi::call glGenRenderbuffers void int $n pointer $buffers }
+    proc glBindRenderbuffer {target renderbuffer} { gtk_ffi::call glBindRenderbuffer void uint $target uint $renderbuffer }
+    proc glDeleteRenderbuffers {n buffers} { gtk_ffi::call glDeleteRenderbuffers void int $n pointer $buffers }
+    proc glRenderbufferStorageMultisample {target samples internalformat width height} { gtk_ffi::call glRenderbufferStorageMultisample void uint $target int $samples uint $internalformat int $width int $height }
+    proc glFramebufferRenderbuffer {target attachment renderbuffertarget renderbuffer} { gtk_ffi::call glFramebufferRenderbuffer void uint $target uint $attachment uint $renderbuffertarget uint $renderbuffer }
+    proc glBlitFramebuffer {srcX0 srcY0 srcX1 srcY1 dstX0 dstY0 dstX1 dstY1 mask filter} { gtk_ffi::call glBlitFramebuffer void int $srcX0 int $srcY0 int $srcX1 int $srcY1 int $dstX0 int $dstY0 int $dstX1 int $dstY1 uint $mask uint $filter }
+    proc glCheckFramebufferStatus {target} { return [gtk_ffi::call glCheckFramebufferStatus uint uint $target] }
+    
+    proc glGenerateMipmap {target} { gtk_ffi::call glGenerateMipmap void uint $target }
     proc glPixelStorei {pname param} { gtk_ffi::call glPixelStorei void uint $pname int $param }
 
     # Blending
@@ -276,17 +293,41 @@ namespace eval gcl {
         }
         proc normalMatrix {m} { return [inverseTranspose $m] }
     }
-    
+    # --- Fast C-Array Memory Bridge ---
+    namespace eval carray {
+        proc float {list} {
+            set bin [binary format f* $list]
+            set ptr [gtk_ffi::malloc [string length $bin]]
+            gtk_ffi::put_data $ptr $bin
+            return $ptr
+        }
+        proc int {list} {
+            set bin [binary format i* $list]
+            set ptr [gtk_ffi::malloc [string length $bin]]
+            gtk_ffi::put_data $ptr $bin
+            return $ptr
+        }
+        proc short {list} {
+            set bin [binary format s* $list]
+            set ptr [gtk_ffi::malloc [string length $bin]]
+            gtk_ffi::put_data $ptr $bin
+            return $ptr
+        }
+        proc free {ptr} {
+            gtk_ffi::free $ptr
+        }
+    }
+
     # Uniform upload helpers
     proc glUniformMatrix4fv {loc count transpose matList} {
-        set ptr [gcl::floatArray $matList]
+        set ptr [gcl::carray::float $matList]
         gtk_ffi::call glUniformMatrix4fv void int $loc int $count bool $transpose pointer $ptr
-        gcl::free $ptr
+        gcl::carray::free $ptr
     }
     proc glUniformMatrix3fv {loc count transpose matList} {
-        set ptr [gcl::floatArray $matList]
+        set ptr [gcl::carray::float $matList]
         gtk_ffi::call glUniformMatrix3fv void int $loc int $count bool $transpose pointer $ptr
-        gcl::free $ptr
+        gcl::carray::free $ptr
     }
 
     # --- GL Widget Constructor ---

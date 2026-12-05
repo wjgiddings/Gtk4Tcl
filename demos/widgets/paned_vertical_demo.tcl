@@ -13,21 +13,27 @@ set css {
     .panel-top { background: linear-gradient(135deg, #1e293b, #334155); border-radius: 12px; }
     .panel-bottom { background: #1e293b; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05); }
     
-    paned > separator { 
-        background: #38bdf8; 
-        min-height: 4px; 
+    paned separator { 
+        background-image: none;
+        background-color: #38bdf8; 
+        min-height: 8px; 
+        min-width: 8px;
         margin: 4px 0; 
-        border-radius: 2px;
+        border-radius: 4px;
+    }
+    paned separator:hover {
+        background-image: none;
+        background-color: #0ea5e9;
     }
     
     textview text { background: transparent; color: rgba(255,255,255,0.8); font-family: "Monospace"; line-height: 1.6; }
 }
 
 set win [gcl::window -title "Modern Vertical Split" -defaultSize {500 600}]
-gcl::css set $win -data $css
+gcl::apply_global_css $css
 
 # Create a vertical paned widget
-set pan [gcl::paned -orientation vertical -position 250]
+set pan [gcl::paned -orientation vertical -position 0.4]
 $win add $pan
 
 # --- 1. Top Section (Terminal/Status) ---

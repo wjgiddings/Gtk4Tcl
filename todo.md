@@ -14,6 +14,9 @@
 - [x] Implement `GtkCenterBox`.
 - [x] Implement `GtkGridView`.
 - [x] Stabilize `GtkGLArea` across different driver/EGL configurations.
+- [x] **Implement `gcl::label -angle` (Label Rotation Support)**: Add `-angle` configuration option to `gcl::label` using GTK4 CSS transforms (`transform: rotate(...)`) to replace removed GTK3 `gtk_label_set_angle`. See `docs/feature_request_label_angle.md`.
+- [x] **Implement `gcl::text -smartQuotes` (Typographic Quotes Support)**: Add `-smartQuotes`, `-smartQuoteStyle`, and `-smartQuotesWrapSelection` configuration options to `gcl::text` to enable automatic typographic curly quotes, contractions, and selection wrapping. See `docs/feature_request_smart_quotes.md`.
+- [ ] **Implement `gcl::fontButton` and `gcl::fontDialogButton` `-language` & `-features` Options**: Add script/locale filtering (`-language`) and OpenType layout features (`-features` / `-fontFeatures`) to Gtk4Tcl font chooser/dialog widgets to support multilingual translation workbench previews. See `docs/feature_request_font_button_languages_and_features.md`.
 
 ## Tooling & Documentation
 

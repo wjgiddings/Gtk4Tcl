@@ -1,20 +1,9 @@
 # Gtk4Tcl - A modern GTK4 bridge for Tcl.
-# Copyright 2026 William Giddings <gtk4tcl@gmail.com>
-# 
-# This program is free software; you can redistribute it and/or modify
-# it under the terms of the GNU General Public License as published by
-# the Free Software Foundation; either version 3 of the License, or
-# (at your option) any later version.
-# 
-# This program is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
-# 
-# You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
-# MA 02110-1301, USA.
+# Copyright (C) 2026 by William Giddings <gtk4tcl@gmail.com>
+#
+# Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted.
+#
+# THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 namespace eval gcl {
     # --- Stage 8.2: Developer Experience (DX) Tools ---
@@ -87,6 +76,10 @@ namespace eval gcl {
                         proc listStore {args} { return "lst" }
                         proc selectionModel {args} { return "sel" }
                         proc treeListModel {args} { return "tre" }
+                        proc _treeListModel {args} { return "tre" }
+                        proc tree {args} { return "tre" }
+                        proc managedTree {args} { return "tre" }
+                        proc timer {args} { return "timer" }
                     }
                     proc package {args} {} 
                     rename source _source
@@ -109,7 +102,7 @@ namespace eval gcl {
             set prop_errors 0
             foreach widget [array names ::gcl::options] {
                 # Skip abstract or complex widgets that require specific arguments or environment
-                if {[lsearch -exact {common window dialog listStore filterListModel sortListModel customFilter customSorter multiSorter nativeStringSorter selectionModel treeListModel popover popoverMenu fileDialog colorDialog printOperation dropTarget dropTargetAsync dragSource menu menuItem menuBar glArea textTag textMark sourceView webView comboBox dropDown menuButton video audio canvas emojiChooser shortcutsWindow} $widget] != -1} { continue }
+                if {[lsearch -exact {common window dialog listStore filterListModel sortListModel customFilter customSorter multiSorter nativeStringSorter selectionModel treeListModel _treeListModel tree managedTree popover popoverMenu fileDialog colorDialog printOperation dropTarget dropTargetAsync dragSource menu menuItem menuBar glArea textTag textMark sourceView sourceMap webView comboBox dropDown menuButton video audio canvas emojiChooser shortcutsWindow shortcutsSection shortcutsGroup shortcutsShortcut timer} $widget] != -1} { continue }
                 
                 if {[catch {set cmd [gcl::$widget]} err]} {
                     # Skip if it can't be instantiated without arguments

@@ -6,11 +6,13 @@ package require Gtk4Tcl
 
 gcl::init
 
-set win [gcl::window -title "Modern SpinButtons" -width 450 -height 350]
-set box [gcl::box -orientation vertical -spacing 30 -margin 40 \
+set win [gcl::window -title "Modern SpinButtons" -width 450 -height 380]
+set box [gcl::box -orientation vertical -spacing 24 -margin 40 \
     -style "
     box {
-        background-color: slateblue;
+        background-color: #0f172a;
+        padding: 24px;
+        border-radius: 16px;
     }
     label {
         color: #f8fafc;
@@ -21,46 +23,58 @@ $win add $box
 
 # 1. Standard Spin
 $box add [gcl::label -text "<b>Standard Quantity Picker</b>" -useMarkup 1 -halign start]
-set spn1 [gcl::spinButton -value 10 -digits 0 -halign start]
+set spn1 [gcl::spinButton -value 10 -digits 0 -halign start -style "
+    spinbutton {
+        background-color: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        color: #ffffff;
+        padding: 6px;
+    }
+"]
 $box add $spn1
 
 # 2. Modern Styled Spin (iOS/Web style)
-$box add [gcl::label -text "<b>Premium Value Input</b>" -useMarkup 1 -halign start -marginTop 20]
+$box add [gcl::label -text "<b>Premium Value Input</b>" -useMarkup 1 -halign start -marginTop 15]
 set spn2 [gcl::spinButton -value 75.5 -digits 1 -halign start \
     -style "
     spinbutton {
-        background-color: #f1f3f5;
-        border: 1px solid #ced4da;
-        border-radius: 12px;
-        padding: 8px 12px;
-        transition: all 0.2s ease;
+        background-color: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 14px;
+        padding: 10px 14px;
+        transition: all 0.25s ease;
     }
     spinbutton:focus-within {
         border-color: #38bdf8;
-        box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+        background-color: rgba(255, 255, 255, 0.12);
+        box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
     }
     spinbutton entry {
-        color: #212529;
-        font-weight: 600;
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 1.1em;
         background: transparent;
         border: none;
     }
     spinbutton button {
-        background-color: #ffffff;
-        border: 1px solid #dee2e6;
-        border-radius: 6px;
-        color: #495057;
-        margin-left: 4px;
+        background-color: rgba(255, 255, 255, 0.15);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        color: #ffffff;
+        margin-left: 6px;
+        padding: 4px 8px;
     }
     spinbutton button:hover {
-        background-color: #e9ecef;
+        background-color: #38bdf8;
+        color: #0f172a;
     }
     "]
 $box add $spn2
 
 # Display value sync
 set val_lbl [gcl::label -text "Current Value: 75.5" -style "label { color: #38bdf8; font-weight: bold; }"]
-$box add $val_lbl -marginTop 10
+$box add $val_lbl -marginTop 5
 
 $spn2 configure -onChanged {
     set v [%W cget -value]

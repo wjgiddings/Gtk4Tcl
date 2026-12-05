@@ -31,8 +31,13 @@ set lbl2 [gcl::label -text "Modern CSS Badge" \
     }
     "]
 
+# 3. Rotated Label (-angle)
+# Clockwise text rotation in degrees (e.g. for vertical tabs / headers)
+set lbl3 [gcl::label -text "ROTATED 90°" -angle 90]
+
 $box add $lbl1
 $box add $lbl2
+$box add $lbl3
 
 $win show
 gcl::mainLoop

@@ -1,44 +1,36 @@
+#!/usr/bin/tclsh
 # canvas_svg_demo.tcl
-set auto_path [linsert $auto_path 0 [file normalize [file join [file dirname [info script]] ..]]]
+# Simple Cairo SVG rendering demo displaying Lord_Buddha.svg fit to width.
+
+set auto_path [linsert $auto_path 0 [file normalize [file join [file dirname [info script]] .. ..]]]
 package require Gtk4Tcl
 
 gcl::init
 
-set win [gcl::window -title "Cairo SVG Support" -width 600 -height 400 -onClose { exit }]
-set canv [gcl::canvas -width 600 -height 400]
+# Create a simple window and canvas
+set win [gcl::window -title "Cairo SVG Support - Lord Buddha (Fit to Width)" -width 600 -height 600 -onClose { exit }]
+set canv [gcl::canvas -width 600 -height 600 -style "background: #1e1e24;"]
 $win add $canv
 
-# Background
-$canv create rect 0 0 600 400 -fill "#2c3e50"
+# Load the SVG file
+set svg_path [file normalize [file join [file dirname [info script]] Lord_Buddha.svg]]
+set svg_img [$canv image create svg $svg_path]
 
-# 1. Load SVG from file
-set svg_file "docs/logo.png" ;# Wait, I need a real SVG.
-# I'll use svg_data to be safe and self-contained.
+# Retrieve dimensions of the loaded SVG
+set img_surf [dict get $::gcl::canvas_images $svg_img]
+set img_w [gtk_ffi::call cairo_image_surface_get_width int pointer $img_surf]
+set img_h [gtk_ffi::call cairo_image_surface_get_height int pointer $img_surf]
 
-# 2. SVG Data (Embedded)
-set svg_xml {
-<svg width="200" height="200" viewBox="0 0 200 200">
-  <defs>
-    <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:rgb(255,255,0);stop-opacity:1" />
-      <stop offset="100%" style="stop-color:rgb(255,0,0);stop-opacity:1" />
-    </linearGradient>
-  </defs>
-  <circle cx="100" cy="100" r="80" fill="url(#grad1)" stroke="white" stroke-width="5" />
-  <text x="50%" y="50%" text-anchor="middle" fill="white" font-size="30" font-family="Arial" dy=".3em">SVG</text>
-</svg>
-}
+# Calculate scale factor to fit exactly to the canvas width (600px)
+set scale_factor [expr {600.0 / $img_w}]
+set scaled_h [expr {$img_h * $scale_factor}]
 
-# Create SVG image from data
-set svg_img [$canv image create svg_data $svg_xml]
+# Center the scaled SVG vertically
+set y [expr {(600.0 - $scaled_h) / 2.0}]
 
-# Draw the SVG image at several positions and scales
-# Note: canvas images are drawn via 'create image'
-$canv create image 50 50 -image $svg_img -tags "svg1"
-$canv create image 300 150 -image $svg_img -scale 1.5 -rotate 15 -tags "svg2"
-$canv create image 100 250 -image $svg_img -scale 0.5 -rotate -10 -tags "svg3"
-
-$canv create text 300 50 -text "Native SVG Rendering" -font "Sans Bold 18" -fill "white"
+# Draw the image using the scale factor and vertical offset translation
+set img_item [$canv create image 0 0 -image $svg_img]
+$canv itemconfigure $img_item -scale $scale_factor -translate [list 0.0 $y]
 
 $win show
 gcl::mainLoop

@@ -65,34 +65,50 @@ proc make_gear_data {inner_radius outer_radius width teeth tooth_depth} {
     set da [expr {2.0 * 3.14159265 / $teeth / 4.0}]
     set data {}
     
+    set w [expr {$width / 2.0}]
+    
     for {set i 0} {$i < $teeth} {incr i} {
         set angle [expr {$i * 2.0 * 3.14159265 / $teeth}]
-        for {set j 0} {$j < 4} {incr j} {
-            set a [expr {$angle + $j * $da}]
-            set na [expr {$angle + ($j+1) * $da}]
-            set r [expr {($j == 1 || $j == 2) ? $r2 : $r1}]
-            set nr [expr {($j == 0 || $j == 1) ? $r2 : $r1}]
+        
+        set c0 [expr {cos($angle + $da * 0)}]; set s0 [expr {sin($angle + $da * 0)}]
+        set c1 [expr {cos($angle + $da * 1)}]; set s1 [expr {sin($angle + $da * 1)}]
+        set c2 [expr {cos($angle + $da * 2)}]; set s2 [expr {sin($angle + $da * 2)}]
+        set c3 [expr {cos($angle + $da * 3)}]; set s3 [expr {sin($angle + $da * 3)}]
+        set c4 [expr {cos($angle + $da * 4)}]; set s4 [expr {sin($angle + $da * 4)}]
+        
+        set px [list [expr {$r2 * $c1}] [expr {$r2 * $c2}] [expr {$r1 * $c0}] [expr {$r1 * $c3}] [expr {$r0 * $c0}] [expr {$r1 * $c4}] [expr {$r0 * $c4}]]
+        set py [list [expr {$r2 * $s1}] [expr {$r2 * $s2}] [expr {$r1 * $s0}] [expr {$r1 * $s3}] [expr {$r0 * $s0}] [expr {$r1 * $s4}] [expr {$r0 * $s4}]]
+        
+        # Front face strip: 0, 1, 2, 3, 4, 5, 6
+        set nx 0.0; set ny 0.0; set nz 1.0; set zsign 1
+        foreach {vA vB vC} { 0 1 2   2 1 3   2 3 4   4 3 5   4 5 6 } {
+            lappend data [lindex $px $vA] [lindex $py $vA] [expr {$zsign * $w}] $nx $ny $nz
+            lappend data [lindex $px $vB] [lindex $py $vB] [expr {$zsign * $w}] $nx $ny $nz
+            lappend data [lindex $px $vC] [lindex $py $vC] [expr {$zsign * $w}] $nx $ny $nz
+        }
+        
+        # Back face strip: 6, 5, 4, 3, 2, 1, 0
+        set nx 0.0; set ny 0.0; set nz -1.0; set zsign -1
+        foreach {vA vB vC} { 6 5 4   4 5 3   4 3 2   2 3 1   2 1 0 } {
+            lappend data [lindex $px $vA] [lindex $py $vA] [expr {$zsign * $w}] $nx $ny $nz
+            lappend data [lindex $px $vB] [lindex $py $vB] [expr {$zsign * $w}] $nx $ny $nz
+            lappend data [lindex $px $vC] [lindex $py $vC] [expr {$zsign * $w}] $nx $ny $nz
+        }
+        
+        # Helper for quads with calculated normals
+        foreach {pA pB} { 4 6   0 2   1 0   3 1   5 3 } {
+            set pxA [lindex $px $pA]; set pyA [lindex $py $pA]
+            set pxB [lindex $px $pB]; set pyB [lindex $py $pB]
+            set nx [expr {$pyA - $pyB}]; set ny [expr {-($pxA - $pxB)}]; set nz 0.0
             
-            # Front face (simplified)
-            lappend data 0.0 0.0 [expr {$width/2.0}] 0.0 0.0 1.0
-            lappend data [expr {$r*cos($a)}] [expr {$r*sin($a)}] [expr {$width/2.0}] 0.0 0.0 1.0
-            lappend data [expr {$nr*cos($na)}] [expr {$nr*sin($na)}] [expr {$width/2.0}] 0.0 0.0 1.0
-            
-            # Back face
-            lappend data 0.0 0.0 [expr {-$width/2.0}] 0.0 0.0 -1.0
-            lappend data [expr {$nr*cos($na)}] [expr {$nr*sin($na)}] [expr {-$width/2.0}] 0.0 0.0 -1.0
-            lappend data [expr {$r*cos($a)}] [expr {$r*sin($a)}] [expr {-$width/2.0}] 0.0 0.0 -1.0
-            
-            # Outer surface
-            set nx [expr {cos($a)}]
-            set ny [expr {sin($a)}]
-            lappend data [expr {$r*cos($a)}] [expr {$r*sin($a)}] [expr {$width/2.0}] $nx $ny 0.0
-            lappend data [expr {$r*cos($a)}] [expr {$r*sin($a)}] [expr {-$width/2.0}] $nx $ny 0.0
-            lappend data [expr {$nr*cos($na)}] [expr {$nr*sin($na)}] [expr {-$width/2.0}] $nx $ny 0.0
-            
-            lappend data [expr {$r*cos($a)}] [expr {$r*sin($a)}] [expr {$width/2.0}] $nx $ny 0.0
-            lappend data [expr {$nr*cos($na)}] [expr {$nr*sin($na)}] [expr {-$width/2.0}] $nx $ny 0.0
-            lappend data [expr {$nr*cos($na)}] [expr {$nr*sin($na)}] [expr {$width/2.0}] $nx $ny 0.0
+            # (pA, -1), (pA, 1), (pB, -1)
+            lappend data $pxA $pyA -$w $nx $ny $nz
+            lappend data $pxA $pyA  $w $nx $ny $nz
+            lappend data $pxB $pyB -$w $nx $ny $nz
+            # (pB, -1), (pA, 1), (pB, 1)
+            lappend data $pxB $pyB -$w $nx $ny $nz
+            lappend data $pxA $pyA  $w $nx $ny $nz
+            lappend data $pxB $pyB  $w $nx $ny $nz
         }
     }
     return $data
@@ -138,9 +154,12 @@ proc on_realize {area} {
     gcl::free $vao_ptr
     gtk_ffi::call glBindVertexArray void uint $vao
     
-    lappend gears [concat [create_gear_vbo 1.0 4.0 1.0 20 0.7] [list {0.8 0.1 0.1} 0.0 {0 0 0}]]
-    lappend gears [concat [create_gear_vbo 0.5 2.0 2.0 10 0.7] [list {0.1 0.8 0.1} -9.0 {3.1 0 0}]]
-    lappend gears [concat [create_gear_vbo 1.3 2.0 0.5 10 0.7] [list {0.1 0.1 0.8} -25.0 {-3.1 4.2 0}]]
+    # Red
+    lappend gears [concat [create_gear_vbo 1.0 4.0 1.0 20 0.7] [list {0.8 0.1 0.1} 0.0 {-3.0 -2.0 0.0} 1.0]]
+    # Green
+    lappend gears [concat [create_gear_vbo 0.5 2.0 2.0 10 0.7] [list {0.1 0.8 0.1} -9.0 {3.1 -2.0 0.0} -2.0]]
+    # Blue
+    lappend gears [concat [create_gear_vbo 1.3 2.0 0.5 10 0.7] [list {0.1 0.1 0.8} -25.0 {-3.1 4.2 0.0} -2.0]]
 
     gcl::glEnable $::GL_DEPTH_TEST
 }
@@ -169,9 +188,9 @@ proc cleanup_gl_resources {} {
 }
 
 proc on_render {area context} {
-    global program gears vao angle
+    global program gears vao angle view_rotX view_rotY view_rotZ
     
-    gcl::glClearColor 0.1 0.1 0.1 1.0
+    gcl::glClearColor 0.0 0.0 0.0 1.0
     gcl::glClear [expr {$::GL_COLOR_BUFFER_BIT | $::GL_DEPTH_BUFFER_BIT}]
     
     if {$program == 0} { return 1 }
@@ -187,8 +206,9 @@ proc on_render {area context} {
     
     set v [gcl::math::identity]
     set v [gcl::math::translate $v 0.0 0.0 -20.0]
-    set v [gcl::math::rotate $v 20.0 1 0 0]
-    set v [gcl::math::rotate $v 30.0 0 1 0]
+    set v [gcl::math::rotate $v $view_rotX 1 0 0]
+    set v [gcl::math::rotate $v $view_rotY 0 1 0]
+    set v [gcl::math::rotate $v $view_rotZ 0 0 1]
     
     set loc_mvp [gcl::glGetUniformLocation $program "mvp"]
     set loc_model [gcl::glGetUniformLocation $program "model"]
@@ -203,10 +223,11 @@ proc on_render {area context} {
         set col [lindex $gear 2]
         set offset_angle [lindex $gear 3]
         set pos [lindex $gear 4]
+        set rot_mult [lindex $gear 5]
         
         set m [gcl::math::identity]
         set m [gcl::math::translate $m [lindex $pos 0] [lindex $pos 1] [lindex $pos 2]]
-        set m [gcl::math::rotate $m [expr {$angle * ([lindex $gear 1] == 20 ? 1.0 : -2.0) + $offset_angle}] 0 0 1]
+        set m [gcl::math::rotate $m [expr {$angle * $rot_mult + $offset_angle}] 0 0 1]
         
         set mvp [gcl::math::multiply $p [gcl::math::multiply $v $m]]
         
@@ -235,11 +256,33 @@ set overlay [gcl::overlay]
 $overlay configure -child $gla
 $vbox add $overlay -expand 1 -fill 1
 
+# Global state
+set view_rotX 20.0
+set view_rotY 30.0
+set view_rotZ 0.0
+
 # Controls Box
-set controls [gcl::box -orientation horizontal -spacing 15 -style "box { padding: 15px; background: #1e2030; color: #cad3f5; border-top: 2px solid #363a4f; }"]
-$controls add [gcl::label -text "<b>Rotation Speed</b>" -useMarkup 1]
-set ::speed_scale [gcl::scale -orientation 0 -from -10.0 -to 10.0 -value 2.0 -roundDigits 1 -drawValue 1]
-$controls add $::speed_scale -expand 1
+set controls [gcl::box -orientation vertical -spacing 10 -style "box { padding: 15px; background: #1e2030; color: #cad3f5; border-top: 2px solid #363a4f; }"]
+
+set speed_box [gcl::box -orientation horizontal -spacing 15]
+$speed_box add [gcl::label -text "<b>Rotation Speed</b>" -useMarkup 1]
+set ::speed_scale [gcl::scale -orientation 0 -from -3.0 -to 3.0 -value 1.2 -roundDigits 2 -drawValue 1]
+$speed_box add $::speed_scale -expand 1
+$controls add $speed_box
+
+set view_box [gcl::box -orientation horizontal -spacing 15]
+$view_box add [gcl::label -text "<b>View X</b>" -useMarkup 1]
+set ::rotX_scale [gcl::scale -orientation 0 -from -180.0 -to 180.0 -value 20.0 -roundDigits 1 -drawValue 1]
+$view_box add $::rotX_scale -expand 1
+
+$view_box add [gcl::label -text "<b>Y</b>" -useMarkup 1]
+set ::rotY_scale [gcl::scale -orientation 0 -from -180.0 -to 180.0 -value 30.0 -roundDigits 1 -drawValue 1]
+$view_box add $::rotY_scale -expand 1
+
+$view_box add [gcl::label -text "<b>Z</b>" -useMarkup 1]
+set ::rotZ_scale [gcl::scale -orientation 0 -from -180.0 -to 180.0 -value 0.0 -roundDigits 1 -drawValue 1]
+$view_box add $::rotZ_scale -expand 1
+$controls add $view_box
 
 $vbox add $controls
 $win configure -child $vbox
@@ -249,9 +292,12 @@ $win show
 
 # Use high-performance native tick callback for v-synced animation
 $gla tick {
-    global angle speed_scale
+    global angle speed_scale view_rotX view_rotY view_rotZ rotX_scale rotY_scale rotZ_scale
     set speed [$speed_scale cget -value]
     set angle [expr {$angle + $speed}]
+    set view_rotX [$rotX_scale cget -value]
+    set view_rotY [$rotY_scale cget -value]
+    set view_rotZ [$rotZ_scale cget -value]
     $gla queue_render
 }
 

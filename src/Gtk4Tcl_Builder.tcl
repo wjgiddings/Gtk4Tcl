@@ -1,20 +1,9 @@
 # Gtk4Tcl - A modern GTK4 bridge for Tcl.
-# Copyright 2026 William Giddings <gtk4tcl@gmail.com>
-# 
-# This program is free software; you can redistribute it and/or modify
-# it under the terms of the GNU General Public License as published by
-# the Free Software Foundation; either version 3 of the License, or
-# (at your option) any later version.
-# 
-# This program is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
-# 
-# You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
-# MA 02110-1301, USA.
+# Copyright (C) 2026 by William Giddings <gtk4tcl@gmail.com>
+#
+# Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted.
+#
+# THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 # Gtk4Tcl_Builder.tcl - GtkBuilder XML Export Utilities
 namespace eval gcl {
@@ -34,9 +23,14 @@ namespace eval gcl {
 
     ## @brief Internal helper for XML generation.
     proc ctx_get_object_xml {ptr indent} {
-        if {$ptr == 0} { return "" }
+        set ptr [gcl::normalize_ptr $ptr]
+        if {$ptr == 0 || $ptr eq "0x0000000000000000"} { return "" }
         set class [gtk_ffi::get_type_name $ptr]
-        set id "obj_[expr {$ptr + 0}]"
+        if {![catch {expr {wide($ptr)}} dec]} {
+            set id "obj_[expr {$dec & 0xffffffffffffffff}]"
+        } else {
+            set id "obj_$ptr"
+        }
         if {[info exists ::gcl::ptr_to_cmd($ptr)]} { set id [string trimleft $::gcl::ptr_to_cmd($ptr) ":"] }
         
         set xml "${indent}<object class=\"$class\" id=\"$id\">\n"
@@ -121,6 +115,7 @@ namespace eval gcl {
         }
 
         foreach child $children {
+            set child [gcl::normalize_ptr $child]
             set child_class [gtk_ffi::get_type_name $child]
             set has_cmd [info exists ::gcl::ptr_to_cmd($child)]
             

@@ -1,5 +1,0 @@
-<map id="strip_unwanted_tags" name="strip_unwanted_tags">
-<area shape="rect" id="node1" title="Remove unwanted tags from the list (only keep those that look like pango tags)." alt="" coords="389,5,547,32"/>
-<area shape="rect" id="node2" href="$tcl__gtk__ffi_8c.html#a53f2853c45993669029841d9421ba0b0" title="Generates Pango markup from a GtkTextBuffer range." alt="" coords="151,5,341,32"/>
-<area shape="rect" id="node3" href="$tcl__gtk__ffi_8c.html#ac48d44b596383af56decc1da44f410c9" title=" " alt="" coords="5,5,103,32"/>
-</map>

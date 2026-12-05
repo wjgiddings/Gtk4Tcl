@@ -1,0 +1,145 @@
+<html><head><title>SourceView Colour Schemes - Gtk4Tcl</title>
+    <link rel='stylesheet' href='style.css'>
+    <link href='https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&family=Fira+Code&display=swap' rel='stylesheet'>
+    <link rel='stylesheet' href='https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css'>
+    <link rel='stylesheet' href='https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/line-numbers/prism-line-numbers.min.css'>
+    <script src='https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js'></script>
+    <script src='https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-tcl.min.js'></script>
+    <script src='https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/line-numbers/prism-line-numbers.min.js'></script>
+    <script src='theme.js'></script>
+    </head><body><div class='container'><aside><button id='theme-toggle' title='Toggle Dark/Light Mode'>🌙</button><img src='logo.png' alt='Gtk4Tcl Logo' class='logo'><div class='version'>Version 1.2.4</div><div class='version'>Tcl 9.0.3</div><h2>Gtk4Tcl</h2><div class='search-container'><input type='text' id='search' placeholder='Filter widgets...' autocomplete='off'></div><nav><a href='index.html' class='nav-link '>Introduction</a><a href='dependencies.html' class='nav-link '>External Dependencies</a><a href='tutorial.html' class='nav-link '>Beginner's Tutorial</a><a href='reference.html' class='nav-link '>Reference Guide</a><a href='widget_common.html' class='nav-link '>Common Options Spec</a><details class='sidebar-section' ><summary>Widgets</summary><a href='widget_aboutDialog.html' class='nav-link '>Aboutdialog</a><a href='widget_actionBar.html' class='nav-link '>Actionbar</a><a href='widget_actionButton.html' class='nav-link '>Actionbutton</a><a href='widget_aspectFrame.html' class='nav-link '>Aspectframe</a><a href='widget_assistant.html' class='nav-link '>Assistant</a><a href='widget_audio.html' class='nav-link '>Audio</a><a href='widget_box.html' class='nav-link '>Box</a><a href='widget_button.html' class='nav-link '>Button</a><a href='widget_calendar.html' class='nav-link '>Calendar</a><div class='sidebar-submenu-container'><a href='widget_canvas.html' class='nav-link '>Canvas</a></div><a href='widget_card.html' class='nav-link '>Card</a><a href='widget_centerBox.html' class='nav-link '>Centerbox</a><a href='widget_checkButton.html' class='nav-link '>Checkbutton</a><a href='widget_colorButton.html' class='nav-link '>Colorbutton</a><a href='widget_colorDialog.html' class='nav-link '>Colordialog</a><a href='widget_colorDialogButton.html' class='nav-link '>Colordialogbutton</a><a href='widget_columnView.html' class='nav-link '>Columnview</a><a href='widget_columnViewColumn.html' class='nav-link '>Columnviewcolumn</a><a href='widget_comboBox.html' class='nav-link '>Combobox</a><a href='widget_dialog.html' class='nav-link '>Dialog</a><a href='widget_dragSource.html' class='nav-link '>Dragsource</a><a href='widget_drawingArea.html' class='nav-link '>Drawingarea</a><a href='widget_dropDown.html' class='nav-link '>Dropdown</a><a href='widget_dropTarget.html' class='nav-link '>Droptarget</a><a href='widget_dropTargetAsync.html' class='nav-link '>Droptargetasync</a><a href='widget_editableLabel.html' class='nav-link '>Editablelabel</a><a href='widget_emojiChooser.html' class='nav-link '>Emojichooser</a><a href='widget_entry.html' class='nav-link '>Entry</a><a href='widget_equalizer.html' class='nav-link '>Equalizer</a><a href='widget_expander.html' class='nav-link '>Expander</a><a href='widget_fileDialog.html' class='nav-link '>Filedialog</a><a href='widget_filmStrip.html' class='nav-link '>Filmstrip</a><a href='widget_fixed.html' class='nav-link '>Fixed</a><a href='widget_flowBox.html' class='nav-link '>Flowbox</a><a href='widget_folderChooserButton.html' class='nav-link '>Folderchooserbutton</a><a href='widget_fontButton.html' class='nav-link '>Fontbutton</a><a href='widget_fontDialog.html' class='nav-link '>Fontdialog</a><a href='widget_fontDialogButton.html' class='nav-link '>Fontdialogbutton</a><a href='widget_frame.html' class='nav-link '>Frame</a><a href='widget_glArea.html' class='nav-link '>Glarea</a><a href='widget_graphicsOffload.html' class='nav-link '>Graphicsoffload</a><a href='widget_grid.html' class='nav-link '>Grid</a><a href='widget_gridView.html' class='nav-link '>Gridview</a><a href='widget_headerBar.html' class='nav-link '>Headerbar</a><a href='widget_image.html' class='nav-link '>Image</a><a href='widget_infoBar.html' class='nav-link '>Infobar</a><a href='widget_label.html' class='nav-link '>Label</a><a href='widget_levelBar.html' class='nav-link '>Levelbar</a><a href='widget_linkButton.html' class='nav-link '>Linkbutton</a><a href='widget_listBox.html' class='nav-link '>Listbox</a><a href='widget_listItem.html' class='nav-link '>Listitem</a><a href='widget_listView.html' class='nav-link '>Listview</a><a href='widget_lockButton.html' class='nav-link '>Lockbutton</a><a href='widget_mediaControls.html' class='nav-link '>Mediacontrols</a><a href='widget_menu.html' class='nav-link '>Menu</a><a href='widget_menuBar.html' class='nav-link '>Menubar</a><a href='widget_menuButton.html' class='nav-link '>Menubutton</a><a href='widget_menuItem.html' class='nav-link '>Menuitem</a><a href='widget_notebook.html' class='nav-link '>Notebook</a><a href='widget_overlay.html' class='nav-link '>Overlay</a><a href='widget_paned.html' class='nav-link '>Paned</a><a href='widget_passwordEntry.html' class='nav-link '>Passwordentry</a><a href='widget_picture.html' class='nav-link '>Picture</a><div class='sidebar-submenu-container'><a href='widget_pixbuf.html' class='nav-link '>Pixbuf</a></div><a href='widget_popover.html' class='nav-link '>Popover</a><a href='widget_printOperation.html' class='nav-link '>Printoperation</a><a href='widget_progressBar.html' class='nav-link '>Progressbar</a><a href='widget_revealer.html' class='nav-link '>Revealer</a><a href='widget_scale.html' class='nav-link '>Scale</a><a href='widget_scrollbar.html' class='nav-link '>Scrollbar</a><a href='widget_scrolledWindow.html' class='nav-link '>Scrolledwindow</a><a href='widget_searchBar.html' class='nav-link '>Searchbar</a><a href='widget_searchEntry.html' class='nav-link '>Searchentry</a><a href='widget_selectionModel.html' class='nav-link '>Selectionmodel</a><a href='widget_separator.html' class='nav-link '>Separator</a><a href='widget_shortcutLabel.html' class='nav-link '>Shortcutlabel</a><a href='widget_shortcutsGroup.html' class='nav-link '>Shortcutsgroup</a><a href='widget_shortcutsSection.html' class='nav-link '>Shortcutssection</a><a href='widget_shortcutsShortcut.html' class='nav-link '>Shortcutsshortcut</a><div class='sidebar-submenu-container'><a href='widget_shortcutsWindow.html' class='nav-link '>Shortcutswindow</a></div><a href='widget_sourceFile.html' class='nav-link '>Sourcefile</a><a href='widget_sourceFileLoader.html' class='nav-link '>Sourcefileloader</a><a href='widget_sourceFileSaver.html' class='nav-link '>Sourcefilesaver</a><a href='widget_sourceMap.html' class='nav-link '>Sourcemap</a><a href='widget_sourceSearchContext.html' class='nav-link '>Sourcesearchcontext</a><a href='widget_sourceSearchSettings.html' class='nav-link '>Sourcesearchsettings</a><a href='widget_sourceSnippet.html' class='nav-link '>Sourcesnippet</a><a href='widget_sourceView.html' class='nav-link '>Sourceview</a><a href='widget_spinButton.html' class='nav-link '>Spinbutton</a><a href='widget_spinner.html' class='nav-link '>Spinner</a><a href='widget_stack.html' class='nav-link '>Stack</a><a href='widget_stackSidebar.html' class='nav-link '>Stacksidebar</a><a href='widget_stackSwitcher.html' class='nav-link '>Stackswitcher</a><a href='widget_switch.html' class='nav-link '>Switch</a><a href='widget_table.html' class='nav-link '>Table</a><a href='widget_terminal.html' class='nav-link '>Terminal</a><div class='sidebar-submenu-container'><a href='widget_text.html' class='nav-link '>Text</a></div><a href='widget_timer.html' class='nav-link '>Timer</a><a href='widget_toggleButton.html' class='nav-link '>Togglebutton</a><a href='widget_tree.html' class='nav-link '>Tree</a><a href='widget_treeExpander.html' class='nav-link '>Treeexpander</a><a href='widget_video.html' class='nav-link '>Video</a><a href='widget_viewport.html' class='nav-link '>Viewport</a><a href='widget_waveform.html' class='nav-link '>Waveform</a><a href='widget_webView.html' class='nav-link '>Webview</a><a href='widget_webcam.html' class='nav-link '>Webcam</a><a href='widget_window.html' class='nav-link '>Window</a><a href='widget_windowControls.html' class='nav-link '>Windowcontrols</a><a href='widget_windowHandle.html' class='nav-link '>Windowhandle</a></details><details class='sidebar-section' ><summary>Commands</summary><a href='reference.html#addWrappedColumn' class='nav-link'>addWrappedColumn</a><a href='reference.html#alert' class='nav-link'>alert</a><a href='reference.html#apply_global_css' class='nav-link'>apply_global_css</a><a href='reference.html#assets' class='nav-link'>assets</a><a href='reference.html#bind' class='nav-link'>bind</a><a href='reference.html#bindShortcut' class='nav-link'>bindShortcut</a><a href='reference.html#buildMenuModel' class='nav-link'>buildMenuModel</a><a href='reference.html#builder' class='nav-link'>builder</a><a href='reference.html#clipboard' class='nav-link'>clipboard</a><a href='reference.html#commands' class='nav-link'>commands</a><a href='reference.html#css' class='nav-link'>css</a><a href='reference.html#customFilter' class='nav-link'>customFilter</a><a href='reference.html#customSorter' class='nav-link'>customSorter</a><a href='reference.html#defineCustomWidget' class='nav-link'>defineCustomWidget</a><a href='reference.html#defineOOWidget' class='nav-link'>defineOOWidget</a><a href='reference.html#dialog' class='nav-link'>dialog</a><a href='reference.html#filterListModel' class='nav-link'>filterListModel</a><a href='reference.html#init' class='nav-link'>init</a><a href='reference.html#keyFile' class='nav-link'>keyFile</a><a href='reference.html#lint' class='nav-link'>lint</a><a href='reference.html#listStore' class='nav-link'>listStore</a><a href='reference.html#log' class='nav-link'>log</a><a href='reference.html#mainLoop' class='nav-link'>mainLoop</a><a href='reference.html#message_dialog' class='nav-link'>message_dialog</a><a href='reference.html#monitors' class='nav-link'>monitors</a><a href='reference.html#multiSelection' class='nav-link'>multiSelection</a><a href='reference.html#multiSorter' class='nav-link'>multiSorter</a><a href='reference.html#nativeStringSorter' class='nav-link'>nativeStringSorter</a><a href='reference.html#noSelection' class='nav-link'>noSelection</a><a href='reference.html#numericSorter' class='nav-link'>numericSorter</a><a href='reference.html#print_operation' class='nav-link'>print_operation</a><a href='reference.html#registerAction' class='nav-link'>registerAction</a><a href='reference.html#register_uri_scheme' class='nav-link'>register_uri_scheme</a><a href='reference.html#screenshot' class='nav-link'>screenshot</a><a href='reference.html#selection' class='nav-link'>selection</a><a href='reference.html#selectionModel' class='nav-link'>selectionModel</a><a href='reference.html#showShortcutsDialog' class='nav-link'>showShortcutsDialog</a><a href='reference.html#signalEmit' class='nav-link'>signalEmit</a><a href='reference.html#singleSelection' class='nav-link'>singleSelection</a><a href='reference.html#sortListModel' class='nav-link'>sortListModel</a><a href='reference.html#stringList' class='nav-link'>stringList</a><a href='reference.html#stringSorter' class='nav-link'>stringSorter</a><a href='reference.html#svg_fromDot' class='nav-link'>svg_fromDot</a><a href='reference.html#svg_fromEps' class='nav-link'>svg_fromEps</a><a href='reference.html#svg_fromLatex' class='nav-link'>svg_fromLatex</a><a href='reference.html#svg_fromPdf' class='nav-link'>svg_fromPdf</a><a href='reference.html#timer' class='nav-link'>timer</a><a href='reference.html#unref' class='nav-link'>unref</a><a href='reference.html#update' class='nav-link'>update</a><a href='reference.html#uri_scheme_request_finish' class='nav-link'>uri_scheme_request_finish</a><a href='reference.html#uri_scheme_request_get_path' class='nav-link'>uri_scheme_request_get_path</a><a href='reference.html#uri_scheme_request_get_scheme' class='nav-link'>uri_scheme_request_get_scheme</a><a href='reference.html#uri_scheme_request_get_uri' class='nav-link'>uri_scheme_request_get_uri</a><a href='reference.html#uri_scheme_request_get_web_view' class='nav-link'>uri_scheme_request_get_web_view</a><a href='reference.html#version' class='nav-link'>version</a><a href='reference.html#widgets' class='nav-link'>widgets</a><a href='reference.html#x11_move' class='nav-link'>x11_move</a></details><details class='sidebar-section' open><summary>Guides</summary><a href='markdown.html' class='nav-link '>Markdown Rendering</a><a href='markup.html' class='nav-link '>Pango Markup Strings</a><a href='binding.html' class='nav-link '>MVC &amp; Data Binding</a><a href='styling.html' class='nav-link '>Styling &amp; CSS</a><a href='accessibility.html' class='nav-link '>Accessibility &amp; A11y</a><a href='multimedia.html' class='nav-link '>Multimedia & Graphics</a><a href='dnd.html' class='nav-link '>Drag and Drop (DnD)</a><a href='lint.html' class='nav-link '>Linting &amp; Debugging</a><a href='actions.html' class='nav-link '>GActions &amp; Menus</a><a href='ai.html' class='nav-link '>AI Assisted Development</a><a href='callbacks.html' class='nav-link '>Signal Callbacks</a><a href='guide_sourceview_schemes.html' class='nav-link active'>SourceView Colour Schemes</a></details></nav></aside><main>
+    <h1>SourceView Colour Schemes</h1>
+    <p><code>gcl::sourceView</code> uses the <strong>GtkSourceView Style Scheme</strong> system for syntax highlighting colours. A scheme is an XML file that maps logical style names (e.g. <code>def:keyword</code>, <code>def:string</code>) to foreground/background colours, font weight, and text decoration.</p>
+
+    <div class='widget-card'>
+        <h2>1. Built-in Schemes</h2>
+        <p>The following schemes ship with GtkSourceView 5 and are available without any extra files:</p>
+        <pre><code class='language-tcl'>$src loadScheme "oblivion"
+$src loadScheme "solarized-dark"</code></pre>
+        <table>
+            <tr><th>ID</th><th>Display Name</th><th>Variant</th></tr>
+            <tr><td><code>Adwaita</code></td><td>Adwaita</td><td>light</td></tr>
+            <tr><td><code>Adwaita-dark</code></td><td>Adwaita Dark</td><td>dark</td></tr>
+            <tr><td><code>classic</code></td><td>Classic</td><td>light</td></tr>
+            <tr><td><code>classic-dark</code></td><td>Classic Dark</td><td>dark</td></tr>
+            <tr><td><code>cobalt</code></td><td>Cobalt</td><td>dark</td></tr>
+            <tr><td><code>cobalt-light</code></td><td>Cobalt Light</td><td>light</td></tr>
+            <tr><td><code>kate</code></td><td>Kate</td><td>light</td></tr>
+            <tr><td><code>kate-dark</code></td><td>Kate Dark</td><td>dark</td></tr>
+            <tr><td><code>oblivion</code></td><td>Oblivion</td><td>dark</td></tr>
+            <tr><td><code>solarized-dark</code></td><td>Solarized Dark</td><td>dark</td></tr>
+            <tr><td><code>solarized-light</code></td><td>Solarized Light</td><td>light</td></tr>
+            <tr><td><code>tango</code></td><td>Tango</td><td>light</td></tr>
+            <tr><td><code>Yaru</code></td><td>Yaru</td><td>light</td></tr>
+            <tr><td><code>Yaru-dark</code></td><td>Yaru Dark</td><td>dark</td></tr>
+        </table>
+    </div>
+
+    <div class='widget-card'>
+        <h2>2. Creating a Custom Scheme</h2>
+        <p>A custom scheme is an <code>.xml</code> file placed in a directory you register with the style-scheme manager.</p>
+        <h3>Step 1 — Write the XML File</h3>
+        <pre><code class='language-markup'>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;style-scheme id="my-scheme" _name="My Scheme" version="1.0"&gt;
+  &lt;author&gt;Your Name&lt;/author&gt;
+  &lt;_description&gt;Short description&lt;/_description&gt;
+  &lt;metadata&gt;
+    &lt;property name="variant"&gt;dark&lt;/property&gt;
+  &lt;/metadata&gt;
+  &lt;color name="bg"      value="#0d1117"/&gt;
+  &lt;color name="fg"      value="#c9d1d9"/&gt;
+  &lt;color name="keyword" value="#ff7b72"/&gt;
+  &lt;style name="text"        foreground="fg" background="bg"/&gt;
+  &lt;style name="cursor"      foreground="#58a6ff"/&gt;
+  &lt;style name="line-numbers" foreground="#8b949e" background="#161b22"/&gt;
+  &lt;style name="def:keyword" foreground="keyword" bold="true"/&gt;
+  &lt;style name="def:string"  foreground="#7ee787"/&gt;
+  &lt;style name="def:comment" foreground="#8b949e" italic="true"/&gt;
+&lt;/style-scheme&gt;</code></pre>
+        <h3>Step 2 — Register the Directory</h3>
+        <pre><code class='language-tcl'>set sm [gtk_ffi::call gtk_source_style_scheme_manager_get_default pointer]
+gtk_ffi::call gtk_source_style_scheme_manager_append_search_path  void pointer $sm string "/path/to/my/schemes"</code></pre>
+        <p>Relative to your script:</p>
+        <pre><code class='language-tcl'>set scheme_dir [file normalize [file join [file dirname [info script]] schemes]]
+set sm [gtk_ffi::call gtk_source_style_scheme_manager_get_default pointer]
+gtk_ffi::call gtk_source_style_scheme_manager_append_search_path  void pointer $sm string $scheme_dir</code></pre>
+        <h3>Step 3 — Load It</h3>
+        <pre><code class='language-tcl'>$src loadScheme "my-scheme"</code></pre>
+    </div>
+
+    <div class='widget-card'>
+        <h2>3. Scheme XML Reference</h2>
+        <h3><code>&lt;style&gt;</code> Attributes</h3>
+        <table>
+            <tr><th>Attribute</th><th>Values</th><th>Meaning</th></tr>
+            <tr><td><code>foreground</code></td><td>colour name / <code>#rrggbb</code></td><td>Text colour</td></tr>
+            <tr><td><code>background</code></td><td>colour name / <code>#rrggbb</code></td><td>Background fill</td></tr>
+            <tr><td><code>bold</code></td><td><code>"true"</code> / <code>"false"</code></td><td>Bold weight</td></tr>
+            <tr><td><code>italic</code></td><td><code>"true"</code> / <code>"false"</code></td><td>Italic style</td></tr>
+            <tr><td><code>underline</code></td><td><code>"none"</code>, <code>"single"</code>, <code>"double"</code>, <code>"error"</code></td><td>Underline decoration</td></tr>
+            <tr><td><code>strikethrough</code></td><td><code>"true"</code> / <code>"false"</code></td><td>Strike-through</td></tr>
+            <tr><td><code>scale</code></td><td>float e.g. <code>"1.5"</code></td><td>Font size multiplier</td></tr>
+            <tr><td><code>use-style</code></td><td>style ID</td><td>Inherit all attributes from another style</td></tr>
+        </table>
+        <h3>Core Editor Style Names</h3>
+        <table>
+            <tr><th>Name</th><th>Description</th></tr>
+            <tr><td><code>text</code></td><td>Default editor text and background</td></tr>
+            <tr><td><code>selection</code></td><td>Selected text highlight</td></tr>
+            <tr><td><code>cursor</code></td><td>Insertion cursor colour</td></tr>
+            <tr><td><code>line-numbers</code></td><td>Gutter line-number text &amp; background</td></tr>
+            <tr><td><code>current-line</code></td><td>Active line highlight</td></tr>
+            <tr><td><code>bracket-match</code></td><td>Matching bracket pair</td></tr>
+            <tr><td><code>bracket-mismatch</code></td><td>Mismatched bracket</td></tr>
+            <tr><td><code>search-match</code></td><td>Search result highlight</td></tr>
+            <tr><td><code>right-margin</code></td><td>Right-margin column guide</td></tr>
+        </table>
+        <h3>Common <code>def:</code> Language-Neutral Styles</h3>
+        <table>
+            <tr><th>Name</th><th>Used for</th></tr>
+            <tr><td><code>def:comment</code></td><td>Comments</td></tr>
+            <tr><td><code>def:string</code></td><td>String literals</td></tr>
+            <tr><td><code>def:keyword</code></td><td>Language keywords</td></tr>
+            <tr><td><code>def:statement</code></td><td>Statements / control flow</td></tr>
+            <tr><td><code>def:constant</code></td><td>Named constants</td></tr>
+            <tr><td><code>def:number</code></td><td>Numeric literals</td></tr>
+            <tr><td><code>def:identifier</code></td><td>Identifiers / variable names</td></tr>
+            <tr><td><code>def:type</code></td><td>Type names</td></tr>
+            <tr><td><code>def:preprocessor</code></td><td>Preprocessor directives</td></tr>
+            <tr><td><code>def:error</code></td><td>Syntax errors</td></tr>
+            <tr><td><code>def:warning</code></td><td>Warnings</td></tr>
+            <tr><td><code>def:net-address</code></td><td>URLs and network addresses</td></tr>
+        </table>
+    </div>
+
+    <div class='widget-card'>
+        <h2>4. Sample Scheme — "Midnight (Tcl)"</h2>
+        <p>A fully annotated example is bundled at <code>demos/assets/schemes/midnight-tcl.xml</code> — a cool-dark palette inspired by GitHub's dark theme.</p>
+        <table>
+            <tr><th>Role</th><th>Colour</th><th>Hex</th></tr>
+            <tr><td>Background</td><td><span style='display:inline-block;width:14px;height:14px;background:#0d1117;border:1px solid #555;vertical-align:middle;margin-right:6px'></span>Near-black</td><td><code>#0d1117</code></td></tr>
+            <tr><td>Default text</td><td><span style='display:inline-block;width:14px;height:14px;background:#c9d1d9;border:1px solid #555;vertical-align:middle;margin-right:6px'></span>Soft white</td><td><code>#c9d1d9</code></td></tr>
+            <tr><td>Keywords</td><td><span style='display:inline-block;width:14px;height:14px;background:#ff7b72;border:1px solid #555;vertical-align:middle;margin-right:6px'></span>Coral red</td><td><code>#ff7b72</code></td></tr>
+            <tr><td>Strings</td><td><span style='display:inline-block;width:14px;height:14px;background:#7ee787;border:1px solid #555;vertical-align:middle;margin-right:6px'></span>Mint green</td><td><code>#7ee787</code></td></tr>
+            <tr><td>Identifiers</td><td><span style='display:inline-block;width:14px;height:14px;background:#79c0ff;border:1px solid #555;vertical-align:middle;margin-right:6px'></span>Sky blue</td><td><code>#79c0ff</code></td></tr>
+            <tr><td>Numbers</td><td><span style='display:inline-block;width:14px;height:14px;background:#e3b341;border:1px solid #555;vertical-align:middle;margin-right:6px'></span>Amber</td><td><code>#e3b341</code></td></tr>
+            <tr><td>Types</td><td><span style='display:inline-block;width:14px;height:14px;background:#d2a8ff;border:1px solid #555;vertical-align:middle;margin-right:6px'></span>Lavender</td><td><code>#d2a8ff</code></td></tr>
+        </table>
+        <pre><code class='language-tcl'>set sm [gtk_ffi::call gtk_source_style_scheme_manager_get_default pointer]
+set scheme_dir [file normalize  [file join [file dirname [info script]] demos/assets/schemes]]
+gtk_ffi::call gtk_source_style_scheme_manager_append_search_path  void pointer $sm string $scheme_dir
+$src loadScheme "midnight-tcl"</code></pre>
+    </div>
+
+    <div class='widget-card'>
+        <h2>5. Tips &amp; Best Practices</h2>
+        <ul>
+            <li><strong>Register early.</strong> Register scheme directories before creating <code>sourceView</code> widgets.</li>
+            <li><strong>Use <code>&lt;color&gt;</code> aliases.</strong> Define your palette as named colours and reference them throughout — easy to tweak globally.</li>
+            <li><strong>Set the <code>variant</code> metadata.</strong> <code>"light"</code> or <code>"dark"</code> lets GTK adaptive themes apply the correct counterpart automatically.</li>
+            <li><strong>Override only what you need.</strong> Omitted styles fall back to the GTK default — a minimal scheme that changes only a few colours is perfectly valid.</li>
+            <li><strong>Use <code>use-style</code> for DRY schemes.</strong> <code>&lt;style name="sh:variable" use-style="def:identifier"/&gt;</code> inherits all attributes from another style.</li>
+            <li><strong>Validate with <code>styles.rng</code>.</strong> Use <code>xmllint --relaxng /usr/share/gtksourceview-5/styles/styles.rng my-scheme.xml</code> to check for errors.</li>
+        </ul>
+    </div>
+</main></div></body></html>

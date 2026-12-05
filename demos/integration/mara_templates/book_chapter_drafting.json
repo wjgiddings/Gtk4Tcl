@@ -1,0 +1,25 @@
+{
+  "template_name": "Book Chapter Drafting",
+  "stages": [
+    {
+      "name": "Introduction & Historical Context",
+      "prompt": "Draft an introductory section for a book chapter titled 'Māra: The Enduring Demon in the Buddhist Universe'. Focus on the historical-cultural backdrop of early India, setting the scene for how a personified tempter figure emerged in Buddhist texts. Use the attached source texts to substantiate the transition.",
+      "inject": 0
+    },
+    {
+      "name": "Linguistic & Cosmic Taxonomy",
+      "prompt": "Develop the second section of the chapter, focusing on the linguistic taxonomy of Māra (his various names and epithets) and his cosmic status as both a psychological projection (kilesa-māra) and a literal deity governing the realm of desire (devaputta-māra). Build directly on the themes established in the introduction.",
+      "inject": 1
+    },
+    {
+      "name": "Sectarian Transitions & Narrative Forms",
+      "prompt": "Draft the third section, analyzing how the concept of Māra transitions from early Pali Nikāyas to Mahāyāna literature (e.g., Lalitavistara or Buddhacarita) and Tibetan demonology. Highlight structural changes in the temptation narratives.",
+      "inject": 1
+    },
+    {
+      "name": "Conclusion & Legacy",
+      "prompt": "Write a cohesive conclusion summarizing how Māra's enduring presence in the Buddhist universe represents both a metaphysical reality and an internal psychological obstacle, drawing a final thread through all sections drafted so far.",
+      "inject": 1
+    }
+  ]
+}

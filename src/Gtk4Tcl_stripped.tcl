@@ -80,6 +80,7 @@ namespace eval gcl {
         picture,-keepAspectRatio "Whether to preserve the image aspect ratio when resizing."
         picture,-canShrink "Whether the picture can be made smaller than its natural size."
         picture,-contentFit "Sets how the content is fit to the widget (0: fill, 1: contain, 2: cover, 3: scale-down, 4: none)."
+        picture,-paintable "The GdkPaintable object (e.g. GdkTexture pointer) to display."
         
         searchEntry "A text entry widget designed for searching."
         searchEntry,-onSearchChanged "Callback executed when the search text changes."
@@ -292,7 +293,8 @@ namespace eval gcl {
         aboutDialog,-artists "A list of artists."
         aboutDialog,-documenters "A list of documenters."
         aboutDialog,-logo "The image to use as the logo."
-        aboutDialog,-information "System information or debug data."
+        aboutDialog,-systemInformation "System information or debug data."
+        aboutDialog,-wrapLicense "Whether to wrap the text of the license."
         text "A powerful multi-line text editor widget supporting rich formatting via Pango markup and custom CSS styling."
         text,-text "The text content of the widget. When read, returns the entire buffer content."
         text,-useMarkup "Boolean. If true, the widget interprets Pango markup tags for rich text display."
@@ -311,6 +313,8 @@ namespace eval gcl {
         
         universal,-style "Raw CSS data to apply directly to the widget, allowing for advanced styling like gradients and pseudo-classes."
         universal,-cssFile "Path to an external CSS file to load and apply to the widget."
+        universal,-onButtonPress "Callback executed when a mouse button is pressed on the widget.\nSubstitutions: %W (widget), %x (x position), %y (y position), %w (width), %H (height), %b (button), %d (data)."
+        universal,-onButtonRelease "Callback executed when a mouse button is released on the widget.\nSubstitutions: %W (widget), %x (x position), %y (y position), %w (width), %H (height), %b (button), %d (data)."
         
         actionBar "A toolbar displayed at the bottom of a window, usually containing contextual actions."
         
@@ -589,7 +593,8 @@ namespace eval gcl {
         -artists {property artists strv}
         -documenters {property documenters strv}
         -logo {special logo string}
-        -information {property system-information string}
+        -systemInformation {property system-information string}
+        -wrapLicense {property wrap-license bool}
     }]
     set options(actionBar) {}
     set options(aspectFrame) { -ratio {property ratio float} -obeyChild {property obey-child bool} }
@@ -673,6 +678,7 @@ namespace eval gcl {
         -keepAspectRatio {property keep-aspect-ratio bool}
         -canShrink {property can-shrink bool}
         -contentFit {property content-fit int}
+        -paintable {property paintable object}
     }
     set options(searchEntry) {
         -onSearchChanged {signal search-changed {}}

@@ -1,20 +1,9 @@
 # Gtk4Tcl - A modern GTK4 bridge for Tcl.
-# Copyright 2026 William Giddings <gtk4tcl@gmail.com>
-# 
-# This program is free software; you can redistribute it and/or modify
-# it under the terms of the GNU General Public License as published by
-# the Free Software Foundation; either version 3 of the License, or
-# (at your option) any later version.
-# 
-# This program is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
-# 
-# You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
-# MA 02110-1301, USA.
+# Copyright (C) 2026 by William Giddings <gtk4tcl@gmail.com>
+#
+# Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted.
+#
+# THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 # Gtk4Tcl_Canvas.tcl - High-level Canvas Extension for Gtk4Tcl
 # Provides a retained-mode drawing surface similar to the Tk canvas.
@@ -195,11 +184,12 @@ namespace eval gcl {
 
     # --- Canvas DnD Integration ---
     # Attaches a drop target to the canvas that dispatches to individual items.
-    proc canvas_dnd_target {cmd types actions args} {
+    proc canvas_dnd_target {cmd actions types args} {
         set ptr [get_ptr $cmd]
-        set target [gcl::dnd::target $cmd -types $types -actions $actions {*}$args]
-        # %1=value, %2=x, %3=y (%0 is the dropTarget instance)
-        $target configure -onDrop [list gcl::canvas_dnd_dispatch $cmd %2 %3 %1]
+        set target [gcl::dnd::target $cmd -types $types -actions $actions -preload 1 {*}$args]
+        # drop signal: (GtkDropTarget*, GValue*, x, y) -> %0=target_cmd, %1=value, %2=x, %3=y
+        # Wrap %1 in braces so that values containing spaces remain a single Tcl word.
+        $target configure -onDrop "gcl::canvas_dnd_dispatch $cmd %2 %3 \{%1\}"
         return $target
     }
 
@@ -217,28 +207,36 @@ namespace eval gcl {
         
         puts "DEBUG: Canvas DnD Dispatch x=$x y=$y val=$val"
         
-        set found_id ""
+        # Bubble through items in z-order (topmost first) until we find one
+        # with a <Drop> binding. This allows overlapping items (e.g. text labels
+        # on top of shapes) to pass the event through to the item below.
         foreach id [lreverse $canvas_zorder($cmd)] {
             set item [dict get $canvas_items($cmd) $id]
             if {[gcl::_canvas_hit_test $item $x $y]} {
-                set found_id $id
-                break
-            }
-        }
-        
-        if {$found_id ne ""} {
-            if {[dict exists $canvas_bindings($cmd) $found_id,<Drop>]} {
-                set script [dict get $canvas_bindings($cmd) $found_id,<Drop>]
-                set map [list %x $x %y $y %id $found_id %W $cmd %v $val]
-                uplevel #0 [string map $map $script]
-                return 1
+                if {[dict exists $canvas_bindings($cmd) $id,<Drop>]} {
+                    set script [dict get $canvas_bindings($cmd) $id,<Drop>]
+                    set map [list %x $x %y $y %id $id %W $cmd %v $val]
+                    gcl::eval_callback $script $map
+                    return 1
+                }
+                # Check tags binding
+                if {[dict exists $item tags]} {
+                    foreach tag [dict get $item tags] {
+                        if {[dict exists $canvas_bindings($cmd) $tag,<Drop>]} {
+                            set script [dict get $canvas_bindings($cmd) $tag,<Drop>]
+                            set map [list %x $x %y $y %id $id %W $cmd %v $val]
+                            gcl::eval_callback $script $map
+                            return 1
+                        }
+                    }
+                }
             }
         }
         
         if {[dict exists $canvas_bindings($cmd) all,<Drop>]} {
             set script [dict get $canvas_bindings($cmd) all,<Drop>]
-            set map [list %x $x %y $y %id "all" %W $cmd %v $val]
-            uplevel #0 [string map $map $script]
+            set map [list %x $x %y $y %id "" %W $cmd %v $val]
+            gcl::eval_callback $script $map
             return 1
         }
         return 0
@@ -247,7 +245,7 @@ namespace eval gcl {
     # Attaches a drag source to the canvas that dispatches to individual items.
     proc canvas_dnd_source {cmd actions args} {
         set source [gcl::dnd::source $cmd -actions $actions {*}$args]
-        # %1=x, %2=y
+        # prepare signal args: %0=GtkDragSource (self), %1=x, %2=y
         $source configure -onPrepare [list gcl::canvas_dnd_prepare $cmd %1 %2]
         return $source
     }
@@ -259,37 +257,35 @@ namespace eval gcl {
         
         puts "DEBUG: canvas_dnd_prepare cmd=$cmd x=$x y=$y"
         
-        set found_id ""
+        # Bubble through items in z-order (topmost first) until we find one
+        # with a <Drag> binding. This allows labels/overlays to pass drag events
+        # down to the draggable item underneath.
         foreach id [lreverse $canvas_zorder($cmd)] {
             set item [dict get $canvas_items($cmd) $id]
             if {[gcl::_canvas_hit_test $item $x $y]} {
-                set found_id $id
-                puts "DEBUG: hit-test found_id=$found_id"
-                break
+                # Check direct id binding
+                if {[dict exists $canvas_bindings($cmd) $id,<Drag>]} {
+                    set script [dict get $canvas_bindings($cmd) $id,<Drag>]
+                    set map [list %x $x %y $y %id $id %W $cmd]
+                    return [gcl::eval_callback $script $map]
+                }
+                # Check tags binding
+                if {[dict exists $item tags]} {
+                    foreach tag [dict get $item tags] {
+                        if {[dict exists $canvas_bindings($cmd) $tag,<Drag>]} {
+                            set script [dict get $canvas_bindings($cmd) $tag,<Drag>]
+                            set map [list %x $x %y $y %id $id %W $cmd]
+                            return [gcl::eval_callback $script $map]
+                        }
+                    }
+                }
             }
-        }
-        
-        if {$found_id ne ""} {
-            if {[dict exists $canvas_bindings($cmd) $found_id,<Drag>]} {
-                set script [dict get $canvas_bindings($cmd) $found_id,<Drag>]
-                set map [list %x $x %y $y %id $found_id %W $cmd]
-                # The script MUST return a GdkContentProvider pointer or 0
-                set res [uplevel #0 [string map $map $script]]
-                puts "DEBUG: Drag script result: $res"
-                return $res
-            } else {
-                puts "DEBUG: No <Drag> binding for item $found_id"
-            }
-        } else {
-            puts "DEBUG: No item found at $x, $y"
         }
         
         if {[dict exists $canvas_bindings($cmd) all,<Drag>]} {
             set script [dict get $canvas_bindings($cmd) all,<Drag>]
-            set map [list %x $x %y $y %id $found_id %W $cmd]
-            set res [uplevel #0 [string map $map $script]]
-            puts "DEBUG: Drag script (all) result: $res"
-            return $res
+            set map [list %x $x %y $y %id "" %W $cmd]
+            return [gcl::eval_callback $script $map]
         }
         return 0
     }
@@ -362,12 +358,12 @@ namespace eval gcl {
                 set id $canvas_next_id
                 incr canvas_next_id
                 
-                set item [dict create type $type coords $coords fill "" outline "black" width 1.0 tags {} text "" font "" image "" cap "butt" join "miter" dash {} start 0 extent 360 radius 0 operator "over" fillrule "winding" miterlimit 10.0 rotate 0.0 scale {1.0 1.0} translate {0.0 0.0} pivot {0.0 0.0}]
+                set item [dict create type $type coords $coords fill "" outline "black" width 1.0 tags {} text "" font "" image "" data "" cap "butt" join "miter" dash {} start 0 extent 360 radius 0 operator "over" fillrule "winding" miterlimit 10.0 rotate 0.0 scale {1.0 1.0} translate {0.0 0.0} pivot {0.0 0.0} align "center"]
                 # Merge user options
                 foreach {o v} $opts {
                     set key [string range $o 1 end]
-                    # For line and curve, 'fill' is often used as an alias for 'outline' in Tk
-                    if {($type eq "line" || $type eq "curve") && $key eq "fill" && $v ne ""} { 
+                    # For line, curve, and arrow, 'fill' is often used as an alias for 'outline' in Tk
+                    if {($type eq "line" || $type eq "curve" || $type eq "arrow") && $key eq "fill" && $v ne ""} { 
                         set key "outline" 
                     }
                     if {$key eq "tags"} {
@@ -463,6 +459,10 @@ namespace eval gcl {
                         gtk_ffi::call g_object_unref void pointer [dict get $item _pango_layout]
                         dict unset item _pango_layout
                     }
+                    if {[dict exists $item _rsvg_handle]} {
+                        gtk_ffi::call g_object_unref void pointer [dict get $item _rsvg_handle]
+                        dict unset item _rsvg_handle
+                    }
                     dict set canvas_items($cmd) $id $item
                 }
                 gtk_ffi::call gtk_widget_queue_draw void pointer $ptr
@@ -510,6 +510,10 @@ namespace eval gcl {
             "delete" {
                 set query [lindex $args 0]
                 if {$query eq "all"} {
+                    dict for {id c_item} $canvas_items($cmd) {
+                        if {[dict exists $c_item _pango_layout]} { gtk_ffi::call g_object_unref void pointer [dict get $c_item _pango_layout] }
+                        if {[dict exists $c_item _rsvg_handle]} { gtk_ffi::call g_object_unref void pointer [dict get $c_item _rsvg_handle] }
+                    }
                     set canvas_items($cmd) [dict create]
                     set canvas_zorder($cmd) {}
                     # Preserve global/tag bindings, only clear item-specific ones
@@ -529,6 +533,9 @@ namespace eval gcl {
                             if {[dict exists $gitem items]} {
                                 foreach cid [dict get $gitem items] {
                                     if {[dict exists $canvas_items($cmd) $cid]} {
+                                        set c_item [dict get $canvas_items($cmd) $cid]
+                                        if {[dict exists $c_item _pango_layout]} { gtk_ffi::call g_object_unref void pointer [dict get $c_item _pango_layout] }
+                                        if {[dict exists $c_item _rsvg_handle]} { gtk_ffi::call g_object_unref void pointer [dict get $c_item _rsvg_handle] }
                                         dict unset canvas_items($cmd) $cid
                                         set cidx [lsearch $canvas_zorder($cmd) $cid]
                                         if {$cidx >= 0} { set canvas_zorder($cmd) [lreplace $canvas_zorder($cmd) $cidx $cidx] }
@@ -954,6 +961,8 @@ namespace eval gcl {
                 "
             }
             "dndTarget" {
+                # API: $can dndTarget actions types ?args?
+                # e.g. $can dndTarget {copy move} {text/plain}
                 return [gcl::canvas_dnd_target $cmd [lindex $args 0] [lindex $args 1] {*}[lrange $args 2 end]]
             }
             "dndSource" {
@@ -1043,7 +1052,7 @@ namespace eval gcl {
         
         set coords [dict get $item coords]
         ::switch -- $type {
-            "rect" - "rounded_rect" - "oval" - "image" - "arc" {
+            "rect" - "rounded_rect" - "oval" - "image" - "svg" - "arc" {
                 if {[llength $coords] >= 4} {
                     lassign $coords x1 y1 x2 y2
                     set minx [expr {min($x1, $x2)}]; set maxx [expr {max($x1, $x2)}]
@@ -1051,7 +1060,7 @@ namespace eval gcl {
                     if {$lx >= $minx && $lx <= $maxx && $ly >= $miny && $ly <= $maxy} { return 1 }
                 }
             }
-            "line" - "curve" - "polygon" - "bspline" {
+            "line" - "curve" - "polygon" - "bspline" - "arrow" {
                 set minx 1e9; set miny 1e9; set maxx -1e9; set maxy -1e9
                 foreach {cx cy} $coords {
                     if {![string is double -strict $cx]} continue
@@ -1090,7 +1099,7 @@ namespace eval gcl {
             }
             "text" {
                 lassign $coords tx ty
-                if {$lx >= $tx && $ly >= $ty && $lx <= ($tx+100) && $ly <= ($ty+20)} { return 1 }
+                if {$lx >= ($tx-50) && $ly >= ($ty-10) && $lx <= ($tx+50) && $ly <= ($ty+10)} { return 1 }
             }
         }
         return 0
@@ -1118,19 +1127,24 @@ namespace eval gcl {
             }
         }
         
+        set state 0
+        if {$controller ne ""} {
+            set state [gtk_ffi::call gtk_event_controller_get_current_event_state int pointer $controller]
+        }
+
         if {$found_id ne ""} {
             if {[dict exists $canvas_bindings($cmd) $found_id,$event_type]} {
                 set script [dict get $canvas_bindings($cmd) $found_id,$event_type]
-                set map [list %x $x %y $y %id $found_id %W $cmd]
-                uplevel #0 [string map $map $script]
+                set map [list %x $x %y $y %id $found_id %W $cmd %s $state]
+                gcl::eval_callback $script $map
             }
         }
         
         # Call "all" bindings
         if {[dict exists $canvas_bindings($cmd) all,$event_type]} {
             set script [dict get $canvas_bindings($cmd) all,$event_type]
-            set map [list %x $x %y $y %id $found_id %W $cmd]
-            uplevel #0 [string map $map $script]
+            set map [list %x $x %y $y %id $found_id %W $cmd %s $state]
+            gcl::eval_callback $script $map
         }
     }
 
@@ -1240,15 +1254,77 @@ namespace eval gcl {
             }
             "bspline" {
                 if {[llength $coords] < 4} return
-                gtk_ffi::call cairo_move_to void pointer $cr double [lindex $coords 0] double [lindex $coords 1]
-                for {set i 0} {$i + 5 < [llength $coords]} {incr i 2} {
-                    set p1x [lindex $coords $i];     set p1y [lindex $coords [expr {$i+1}]]
-                    set p2x [lindex $coords [expr {$i+2}]]; set p2y [lindex $coords [expr {$i+3}]]
-                    set p3x [lindex $coords [expr {$i+4}]]; set p3y [lindex $coords [expr {$i+5}]]
+                set x0 [lindex $coords 0]
+                set y0 [lindex $coords 1]
+                set xN [lindex $coords end-1]
+                set yN [lindex $coords end]
+                set padded_coords [list $x0 $y0 $x0 $y0 {*}$coords $xN $yN $xN $yN]
+                
+                gtk_ffi::call cairo_move_to void pointer $cr double $x0 double $y0
+                for {set i 0} {$i + 5 < [llength $padded_coords]} {incr i 2} {
+                    set p1x [lindex $padded_coords $i];     set p1y [lindex $padded_coords [expr {$i+1}]]
+                    set p2x [lindex $padded_coords [expr {$i+2}]]; set p2y [lindex $padded_coords [expr {$i+3}]]
+                    set p3x [lindex $padded_coords [expr {$i+4}]]; set p3y [lindex $padded_coords [expr {$i+5}]]
                     set cp1x [expr {(2*$p1x + $p2x) / 3.0}]; set cp1y [expr {(2*$p1y + $p2y) / 3.0}]
                     set cp2x [expr {($p1x + 2*$p2x) / 3.0}]; set cp2y [expr {($p1y + 2*$p2y) / 3.0}]
                     set endX [expr {($p1x + 4*$p2x + $p3x) / 6.0}]; set endY [expr {($p1y + 4*$p2y + $p3y) / 6.0}]
                     gtk_ffi::call cairo_curve_to void pointer $cr double $cp1x double $cp1y double $cp2x double $cp2y double $endX double $endY
+                }
+            }
+            "arrow" {
+                if {[llength $coords] < 4} return
+                lassign $coords x1 y1 x2 y2
+                
+                # Main line
+                gtk_ffi::call cairo_move_to void pointer $cr double $x1 double $y1
+                gtk_ffi::call cairo_line_to void pointer $cr double $x2 double $y2
+                
+                set dx [expr {$x2 - $x1}]
+                set dy [expr {$y2 - $y1}]
+                set len [expr {hypot($dx, $dy)}]
+                if {$len > 0.0} {
+                    set ux [expr {$dx / $len}]
+                    set uy [expr {$dy / $len}]
+                    
+                    set arrow_len 12.0
+                    set arrow_width 8.0
+                    if {[dict exists $item arrowshape]} {
+                        lassign [dict get $item arrowshape] d1 d2 d3
+                        if {$d1 ne ""} { set arrow_len $d1 }
+                        if {$d2 ne ""} { set arrow_width $d2 }
+                    }
+                    
+                    set arrow_type "last"
+                    if {[dict exists $item arrow]} {
+                        set arrow_type [dict get $item arrow]
+                    }
+                    
+                    if {$arrow_type eq "last" || $arrow_type eq "both"} {
+                        set bx [expr {$x2 - $ux * $arrow_len}]
+                        set by [expr {$y2 - $uy * $arrow_len}]
+                        set ax1 [expr {$bx - $uy * ($arrow_width / 2.0)}]
+                        set ay1 [expr {$by + $ux * ($arrow_width / 2.0)}]
+                        set ax2 [expr {$bx + $uy * ($arrow_width / 2.0)}]
+                        set ay2 [expr {$by - $ux * ($arrow_width / 2.0)}]
+                        
+                        gtk_ffi::call cairo_move_to void pointer $cr double $x2 double $y2
+                        gtk_ffi::call cairo_line_to void pointer $cr double $ax1 double $ay1
+                        gtk_ffi::call cairo_line_to void pointer $cr double $ax2 double $ay2
+                        gtk_ffi::call cairo_close_path void pointer $cr
+                    }
+                    if {$arrow_type eq "first" || $arrow_type eq "both"} {
+                        set bx [expr {$x1 + $ux * $arrow_len}]
+                        set by [expr {$y1 + $uy * $arrow_len}]
+                        set ax1 [expr {$bx - $uy * ($arrow_width / 2.0)}]
+                        set ay1 [expr {$by + $ux * ($arrow_width / 2.0)}]
+                        set ax2 [expr {$bx + $uy * ($arrow_width / 2.0)}]
+                        set ay2 [expr {$by - $ux * ($arrow_width / 2.0)}]
+                        
+                        gtk_ffi::call cairo_move_to void pointer $cr double $x1 double $y1
+                        gtk_ffi::call cairo_line_to void pointer $cr double $ax1 double $ay1
+                        gtk_ffi::call cairo_line_to void pointer $cr double $ax2 double $ay2
+                        gtk_ffi::call cairo_close_path void pointer $cr
+                    }
                 }
             }
         }
@@ -1314,6 +1390,17 @@ namespace eval gcl {
             gtk_ffi::call cairo_new_path void pointer $cr
             gtk_ffi::call cairo_set_line_width void pointer $cr double $width
             
+            if {[dict exists $item dash] && [llength [dict get $item dash]] > 0} {
+                set dash_list [dict get $item dash]
+                set num_dashes [llength $dash_list]
+                set dash_array [gcl::malloc [expr {$num_dashes * 8}]]
+                for {set i 0} {$i < $num_dashes} {incr i} {
+                    gcl::poke $dash_array [expr {$i * 8}] double [lindex $dash_list $i]
+                }
+                gtk_ffi::call cairo_set_dash void pointer $cr pointer $dash_array int $num_dashes double 0.0
+                gcl::free $dash_array
+            }
+            
             # Shadow pass
             if {[dict exists $item shadow]} {
                 set sinfo [dict get $item shadow]
@@ -1330,10 +1417,14 @@ namespace eval gcl {
                 _draw_item_path $cr $type $coords $item $fill $outline $width $is_print
             } else {
                 ::switch -- $type {
-                    "line" - "curve" - "rect" - "rounded_rect" - "path" - "polygon" - "bspline" {
+                    "line" - "curve" - "rect" - "rounded_rect" - "path" - "polygon" - "bspline" - "arrow" {
                         _draw_item_path $cr $type $coords $item
-                        if {$fill ne ""} { 
-                            _apply_color $cr $fill $is_print
+                        set fill_color $fill
+                        if {$type eq "arrow" && $fill_color eq ""} {
+                            set fill_color $outline
+                        }
+                        if {$fill_color ne ""} { 
+                            _apply_color $cr $fill_color $is_print
                             if {$type eq "arc"} {
                                  gtk_ffi::call cairo_line_to void pointer $cr double 0.0 double 0.0
                                  gtk_ffi::call cairo_close_path void pointer $cr
@@ -1350,21 +1441,62 @@ namespace eval gcl {
                             lassign $coords x y
                             set txt [dict get $item text]; set font [dict get $item font]
                             set layout [gtk_ffi::call pango_cairo_create_layout pointer pointer $cr]
-                            gtk_ffi::call pango_layout_set_text void pointer $layout string $txt int -1
+                            gtk_ffi::call pango_layout_set_markup void pointer $layout string $txt int -1
                             if {$font ne ""} {
                                 set font_desc [gtk_ffi::call pango_font_description_from_string pointer string $font]
                                 gtk_ffi::call pango_layout_set_font_description void pointer $layout pointer $font_desc
                                 gtk_ffi::call pango_font_description_free void pointer $font_desc
                             }
                             
-                            # Center the text by default (Tk behavior)
+                            # Apply alignment calculations based on the -align option
+                            set align "center"
+                            if {[dict exists $item align]} {
+                                set align [dict get $item align]
+                            }
+                            
                             set w_ptr [gcl::malloc 4]; set h_ptr [gcl::malloc 4]
                             gtk_ffi::call pango_layout_get_pixel_size void pointer $layout pointer $w_ptr pointer $h_ptr
                             set tw [gcl::peek $w_ptr 0 int]; set th [gcl::peek $h_ptr 0 int]
                             gcl::free $w_ptr; gcl::free $h_ptr
                             
-                            set x [expr {$x - ($tw / 2.0)}]
-                            set y [expr {$y - ($th / 2.0)}]
+                            ::switch -exact $align {
+                                "topLeft" {
+                                    # Coordinates are top-left, no offset needed
+                                }
+                                "left" {
+                                    set y [expr {$y - ($th / 2.0)}]
+                                }
+                                "bottomLeft" {
+                                    set y [expr {$y - $th}]
+                                }
+                                "top" {
+                                    set x [expr {$x - ($tw / 2.0)}]
+                                }
+                                "center" {
+                                    set x [expr {$x - ($tw / 2.0)}]
+                                    set y [expr {$y - ($th / 2.0)}]
+                                }
+                                "bottom" {
+                                    set x [expr {$x - ($tw / 2.0)}]
+                                    set y [expr {$y - $th}]
+                                }
+                                "topRight" {
+                                    set x [expr {$x - $tw}]
+                                }
+                                "right" {
+                                    set x [expr {$x - $tw}]
+                                    set y [expr {$y - ($th / 2.0)}]
+                                }
+                                "bottomRight" {
+                                    set x [expr {$x - $tw}]
+                                    set y [expr {$y - $th}]
+                                }
+                                default {
+                                    # Fallback to standard centering behavior
+                                    set x [expr {$x - ($tw / 2.0)}]
+                                    set y [expr {$y - ($th / 2.0)}]
+                                }
+                            }
                             
                             gtk_ffi::call cairo_move_to void pointer $cr double $x double $y
                             if {$fill ne ""} { 
@@ -1374,6 +1506,29 @@ namespace eval gcl {
                             }
                             gtk_ffi::call pango_cairo_show_layout void pointer $cr pointer $layout
                             gtk_ffi::call g_object_unref void pointer $layout
+                        }
+                    }
+                    "svg" {
+                        if {[llength $coords] >= 2} {
+                            lassign $coords x y
+                            if {[dict exists $item _rsvg_handle]} {
+                                set handle [dict get $item _rsvg_handle]
+                            } else {
+                                set data [dict get $item data]
+                                set handle 0
+                                if {$data ne ""} {
+                                    set handle [gtk_ffi::call rsvg_handle_new_from_data pointer string $data long [string length $data] pointer 0]
+                                    if {$handle != 0} {
+                                        dict set canvas_items($cmd) $id _rsvg_handle $handle
+                                    }
+                                }
+                            }
+                            if {$handle != 0} {
+                                gtk_ffi::call cairo_save void pointer $cr
+                                gtk_ffi::call cairo_translate void pointer $cr double $x double $y
+                                gtk_ffi::call rsvg_handle_render_cairo int pointer $handle pointer $cr
+                                gtk_ffi::call cairo_restore void pointer $cr
+                            }
                         }
                     }
                     "image" {

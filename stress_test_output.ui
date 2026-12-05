@@ -51,7 +51,7 @@
           </object>
         </child>
         <child type="tab">
-          <object class="GtkLabel" id="obj_102514072075200">
+          <object class="GtkLabel" id="obj_99729343747008">
             <property name="visible">True</property>
             <property name="sensitive">True</property>
             <property name="opacity">1.0</property>
@@ -194,7 +194,7 @@
           </object>
         </child>
         <child type="tab">
-          <object class="GtkLabel" id="obj_102514072737776">
+          <object class="GtkLabel" id="obj_99729345022368">
             <property name="visible">True</property>
             <property name="sensitive">True</property>
             <property name="opacity">1.0</property>
@@ -215,7 +215,7 @@
           </object>
         </child>
         <child type="tab">
-          <object class="GtkLabel" id="obj_102514072755408">
+          <object class="GtkLabel" id="obj_99729345057824">
             <property name="visible">True</property>
             <property name="sensitive">True</property>
             <property name="opacity">1.0</property>
@@ -224,7 +224,6 @@
           </object>
         </child>
         <property name="show-tabs">True</property>
-        <property name="tab-pos">2</property>
         <property name="show-border">True</property>
         <property name="visible">True</property>
         <property name="sensitive">True</property>

@@ -36,6 +36,11 @@
     }
 }
 
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 2.5rem;
+}
+
 body {
     background-color: var(--bg-page);
     color: var(--text-main);
@@ -348,4 +353,31 @@ pre code {
     background: var(--code-bg);
     font-weight: 600;
 }
+
+/* ── Tutorial callout boxes ─────────────────────── */
+.callout {
+    border-left: 4px solid;
+    border-radius: 0 6px 6px 0;
+    padding: 0.75rem 1rem;
+    margin: 0.75rem 0;
+    font-size: 0.93rem;
+    line-height: 1.55;
+}
+.callout-tip {
+    border-color: #22d3ee;
+    background: rgba(34,211,238,0.07);
+    color: var(--text-main);
+}
+.callout-warning {
+    border-color: #f59e0b;
+    background: rgba(245,158,11,0.07);
+    color: var(--text-main);
+}
+.callout-important {
+    border-color: #f43f5e;
+    background: rgba(244,63,94,0.07);
+    color: var(--text-main);
+}
+.callout strong { opacity: 0.9; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
 

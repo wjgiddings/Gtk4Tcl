@@ -70,6 +70,14 @@ set clear_btn [gcl::button -text "Clear All Tags" -styleClass "btn-tool" -onClic
 }]
 $toolbar add $clear_btn
 
+$toolbar add [gcl::separator -orientation vertical -margin 5]
+
+set spell_btn [gcl::toggleButton -iconName "tools-check-spelling-symbolic" -tooltip "Toggle Spellchecker" -styleClass "btn-tool" -onToggled {
+    global tv
+    catch { $tv spell check %v }
+}]
+$toolbar add $spell_btn
+
 # Editor
 set sw [gcl::scrolledWindow -hexpand 1 -vexpand 1]
 set tv [gcl::text -wrapMode word -useMarkup 1 -leftMargin 20 -rightMargin 20 -pixelsAboveLines 5 -styleClass "editor"]
@@ -90,6 +98,7 @@ $tv insert "- Bold text\n"
 $tv insert "- Italicized emphasis\n"
 $tv insert "- Underlined passages\n"
 $tv insert "- Strikethrough for deletions\n"
+$tv insert "- Spellchecking (toggle via toolbar)\n"
 
 $win show
 gcl::mainLoop

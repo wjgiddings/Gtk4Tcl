@@ -1,25 +1,32 @@
 # Makefile for Gtk4Tcl
 PACKAGE_NAME = Gtk4Tcl
-VERSION = 1.1.0
+VERSION = 1.2.4
 
 CC = gcc
-CFLAGS = -fPIC -Wall -fvisibility=hidden $(shell pkg-config --cflags gtk4 libffi tcl8.6 libspelling-1 vte-2.91-gtk4)
-LIBS = $(shell pkg-config --libs gtk4 libffi tcl8.6 libspelling-1 vte-2.91-gtk4) -lGL -ldl -lX11
+CFLAGS = -fPIC -Wall -fvisibility=hidden $(shell pkg-config --cflags gtk4 libffi tcl libspelling-1 vte-2.91-gtk4 gtksourceview-5)
+LIBS = $(shell pkg-config --libs gtk4 libffi tcl libspelling-1 vte-2.91-gtk4 gtksourceview-5) -lGL -ldl -lX11 -lm
 
 SRC_DIR = src
 TARGET = $(SRC_DIR)/gtk4tcl.so
-OBJS = $(SRC_DIR)/tcl_gtk_ffi.o
+GUTTER_TARGET = $(SRC_DIR)/libgclgutter.so
+OBJS = $(SRC_DIR)/tcl_gtk_ffi.o $(SRC_DIR)/gtk4tcl_pixbuf_helper.o $(SRC_DIR)/gtk-table.o
 
-all: $(TARGET) docs stubs
+all: $(TARGET) $(GUTTER_TARGET) docs stubs
 
 $(TARGET): $(OBJS)
 	$(CC) -shared -o $@ $^ $(LIBS)
+
+$(GUTTER_TARGET): $(SRC_DIR)/gutter.c
+	$(CC) -shared -o $@ -fPIC $< $(shell pkg-config --cflags --libs gtk4 gtksourceview-5)
+
+$(SRC_DIR)/gtk-table.o: $(SRC_DIR)/gtk-table.c
+	$(CC) $(filter-out -fvisibility=hidden,$(CFLAGS)) -c $< -o $@
 
 $(SRC_DIR)/%.o: $(SRC_DIR)/%.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
 clean:
-	rm -f $(OBJS) $(TARGET)
+	rm -f $(OBJS) $(TARGET) $(GUTTER_TARGET)
 	rm -rf docs/*.html
 	rm -rf devdocs/*.html devdocs/*.svg devdocs/*.dot
 	rm -f *.deb
@@ -61,7 +68,27 @@ install: all
 	cp src/Gtk4Tcl_Web.tcl $(INSTALL_DIR)/
 	cp src/Gtk4Tcl_Source.tcl $(INSTALL_DIR)/
 	cp src/Gtk4Tcl_Terminal.tcl $(INSTALL_DIR)/
+	cp src/Gtk4Tcl_Debug.tcl $(INSTALL_DIR)/
+	cp src/Gtk4Tcl_Canvas.tcl $(INSTALL_DIR)/
+	cp src/Gtk4Tcl_KeyFile.tcl $(INSTALL_DIR)/
+	cp src/Gtk4Tcl_Timer.tcl $(INSTALL_DIR)/
+	cp src/Gtk4Tcl_Print.tcl $(INSTALL_DIR)/
+	cp src/Gtk4Tcl_Spell.tcl $(INSTALL_DIR)/
+	cp src/Gtk4Tcl_Spelling.tcl $(INSTALL_DIR)/
+	cp src/Gtk4Tcl_Assistant.tcl $(INSTALL_DIR)/
+	cp src/Gtk4Tcl_Equalizer.tcl $(INSTALL_DIR)/
+	cp src/Gtk4Tcl_FilmStrip.tcl $(INSTALL_DIR)/
+	cp src/Gtk4Tcl_Webcam.tcl $(INSTALL_DIR)/
+	cp src/Gtk4Tcl_Waveform.tcl $(INSTALL_DIR)/
+	cp src/Gtk4Tcl_Pixbuf.tcl $(INSTALL_DIR)/
+	cp src/Gtk4Tcl_Cairo.tcl $(INSTALL_DIR)/
+	cp src/Gtk4Tcl_Pango.tcl $(INSTALL_DIR)/
+	cp src/Gtk4Tcl_Text.tcl $(INSTALL_DIR)/
+	cp src/Gtk4Tcl_Vector.tcl $(INSTALL_DIR)/
+	cp src/Gtk4Tcl_Table.tcl $(INSTALL_DIR)/
+	cp src/Gtk4Tcl_Shuttle.tcl $(INSTALL_DIR)/
 	cp src/gtk4tcl.so $(INSTALL_DIR)/
+	cp src/libgclgutter.so $(INSTALL_DIR)/
 	cp Gtk4Tcl_Stubs.tcl $(INSTALL_DIR)/
 	cp LICENSE $(INSTALL_DIR)/
 	cp license.terms $(INSTALL_DIR)/
@@ -71,6 +98,9 @@ install: all
 	cp docs/*.css $(INSTALL_DIR)/docs/
 	cp docs/*.js $(INSTALL_DIR)/docs/
 	cp docs/*.png $(INSTALL_DIR)/docs/
+	mkdir -p $(INSTALL_DIR)/packages
+	cp src/packages/json_shell_utils.tcl $(INSTALL_DIR)/packages/
+	cp src/packages/spreadsheet_engine.tcl $(INSTALL_DIR)/packages/
 
 deb: all
 	@echo "Building Debian package..."
@@ -87,7 +117,7 @@ deb: all
 	@echo "Section: libs" >> deb_build/DEBIAN/control
 	@echo "Priority: optional" >> deb_build/DEBIAN/control
 	@echo "Architecture: $(shell dpkg --print-architecture)" >> deb_build/DEBIAN/control
-	@echo "Depends: libgtk-4-1, tcl (>= 8.6), libffi8, libspelling-1-1, libvte-2.91-gtk4-0" >> deb_build/DEBIAN/control
+	@echo "Depends: libgtk-4-1, tcl (>= 9.0), libffi8, libspelling-1-1, libvte-2.91-gtk4-0" >> deb_build/DEBIAN/control
 	@echo "Maintainer: wjgiddings <wjgiddings@gmail.com>" >> deb_build/DEBIAN/control
 	@echo "Description: Gtk4Tcl - A modern GTK4 bridge for Tcl." >> deb_build/DEBIAN/control
 	@echo " Gtk4Tcl provides a high-level, Tcl-friendly API for building GTK4 applications." >> deb_build/DEBIAN/control
@@ -107,8 +137,9 @@ docs: $(TARGET)
 	@TCLLIBPATH=. tclsh scripts/generate_docs.tcl
 
 dev-docs: $(TARGET)
+	@echo "Generating developer API documentation using gcl-doc..."
 	@mkdir -p devdocs
-	@TCLLIBPATH=. tclsh scripts/generate_devdocs.tcl
+	@TCLLIBPATH=. tclsh scripts/gcl-doc.tcl -all -path . -output ./devdocs
 
 stubs: $(TARGET)
 	@echo "Generating API Stub definitions..."
@@ -133,6 +164,7 @@ dist: all
 	@rm -f $(PACKAGE_NAME)-$(VERSION)/src/Gtk4Tcl~bak.tcl
 	@cp src/*.c $(PACKAGE_NAME)-$(VERSION)/src/
 	@cp src/gtk4tcl.so $(PACKAGE_NAME)-$(VERSION)/src/
+	@cp -r src/packages $(PACKAGE_NAME)-$(VERSION)/src/
 	@cp -r docs/* $(PACKAGE_NAME)-$(VERSION)/docs/
 	@cp -r demos/* $(PACKAGE_NAME)-$(VERSION)/demos/
 	@cp -r scripts/* $(PACKAGE_NAME)-$(VERSION)/scripts/

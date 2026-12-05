@@ -3,6 +3,7 @@
 
 namespace eval master_demo {
     variable contact_filter_text ""
+    variable terminal_widget ""
 
     proc create_contact_view {} {
         variable contact_filter_text
@@ -223,6 +224,8 @@ namespace eval master_demo {
             { "Modern Gears" "applications-graphics-symbolic" "Smooth OpenGL gear rendering with dynamic speed control." "demos/graphics/glgears_demo.tcl" }
             { "Walking Man" "applications-graphics-symbolic" "Hierarchical 3D skeletal animation using matrix stacks." "demos/graphics/glwalkingman_demo.tcl" }
             { "GL Teapot" "applications-graphics-symbolic" "High-poly teapot with environment mapping and lighting." "demos/graphics/glteapot_demo.tcl" }
+            { "Marble Venus" "applications-graphics-symbolic" "Sinusoidal texture mapping on a 3D Venus de Milo torso." "demos/graphics/gltexture_marble_demo.tcl" }
+            { "OBJ Statue" "applications-graphics-symbolic" "Real-time OBJ parser and custom texture rendering of Venus de Milo." "demos/graphics/globj_statue_demo.tcl" }
             { "B-Splines" "applications-graphics-symbolic" "Interactive manipulation of uniform cubic B-Splines." "demos/graphics/canvas_bspline_demo.tcl" }
         }
         foreach g $games { $store append $g }
@@ -268,6 +271,38 @@ namespace eval master_demo {
         set scroll [gcl::scrolledWindow -vexpand 1 -hexpand 1 -style "scrolledwindow { background: #f1f5f9; padding: 20px; }"]
         $scroll add $gv
         $page add $scroll -expand 1
+        return $page
+    }
+
+    proc create_terminal_view {} {
+        variable terminal_widget
+        set page [gcl::box -orientation vertical -spacing 0 -hexpand 1 -vexpand 1]
+        set top [gcl::box -orientation horizontal -spacing 10 -style "box { padding: 15px; background: #f5f6fa; border-bottom: 1px solid #dcdde1; }"]
+        $top add [gcl::label -text "<b>Integrated VTE Terminal</b>" -useMarkup 1 -style "label { font-size: 1.2em; color: #2c3e50; }"]
+        $top add [gcl::box -spacing 0] -expand 1
+
+        set cmd_box [gcl::box -orientation horizontal -spacing 8]
+        $top add $cmd_box
+        $page add $top
+
+        set term [gcl::terminal -font "Monospace 12" -scrollback 10000 -inputEnabled 1 -hexpand 1 -vexpand 1]
+        set terminal_widget $term
+        $page add $term -expand 1 -fill 1
+
+        set spawn_btn [gcl::button -label "Spawn Shell" -styleClass "suggested-action"]
+        $spawn_btn signal_connect clicked {pointer} [list apply {{term_w} {
+            $term_w spawn "" "/bin/bash"
+        }} $term]
+        $cmd_box add $spawn_btn
+
+        set clear_btn [gcl::button -label "Clear"]
+        $clear_btn signal_connect clicked {pointer} [list apply {{term_w} {
+            $term_w feed "\033\[2J\033\[H"
+        }} $term]
+        $cmd_box add $clear_btn
+
+        after 150 [list catch [list $term spawn "" "/bin/bash"]]
+
         return $page
     }
 
@@ -464,6 +499,7 @@ namespace eval master_demo {
         
         $stack add $overview_view -name "overview"
         $stack add [create_contact_view] -name "contacts"
+        $stack add [create_terminal_view] -name "terminal"
         $stack add [create_performance_view] -name "perf"
         $stack add [create_file_explorer_view] -name "files"
         $stack add [create_gallery_view] -name "gallery"
@@ -473,7 +509,8 @@ namespace eval master_demo {
         set items {
             { "go-home-symbolic" "Overview" "overview" }
             { "system-users-symbolic" "Contacts" "contacts" }
-            { "utilities-terminal-symbolic" "Stress Test" "perf" }
+            { "utilities-terminal-symbolic" "Terminal" "terminal" }
+            { "view-list-bullet-symbolic" "Stress Test" "perf" }
             { "folder-symbolic" "File Explorer" "files" }
             { "emblem-photos-symbolic" "Gallery" "gallery" }
             { "applications-games-symbolic" "Arcade" "arcade" }
@@ -494,6 +531,9 @@ namespace eval master_demo {
             set page_name \[lindex \[lindex {$items} \$row_idx\] 2\]
             $stack configure -visibleChild \$page_name
             if {\$page_name eq "perf"} { master_demo::populate_perf_store_delayed }
+            if {\$page_name eq "terminal" && \$master_demo::terminal_widget ne ""} {
+                catch { gtk_ffi::call gtk_widget_grab_focus bool pointer \[\$master_demo::terminal_widget pointer\] }
+            }
         }]
         
         # Initial Selection

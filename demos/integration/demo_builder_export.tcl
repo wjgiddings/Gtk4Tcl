@@ -12,7 +12,7 @@ set grid [gcl::grid -columnSpacing 10 -rowSpacing 10 -style "padding: 20px;"]
 $win add $grid
 
 # Add CSS classes
-$grid add_css_class "main-grid"
+$grid addCssClass "main-grid"
 
 # Add widgets with Grid layout
 set btn1 [gcl::button -text "Top Left (0,0)"]
@@ -24,7 +24,7 @@ $grid add $btn2 -column 0 -row 1 -columnSpan 2
 $grid add $lbl1 -column 1 -row 0
 
 # Add a signal
-$btn1 signal_connect clicked {} { puts "EXPORTED BUTTON CLICKED" }
+$btn1 signalConnect clicked {} { puts "EXPORTED BUTTON CLICKED" }
 
 # 2. Export to XML
 puts "--- GENERATING XML ---"
