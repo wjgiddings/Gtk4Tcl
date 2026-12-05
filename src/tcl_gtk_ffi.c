@@ -428,7 +428,7 @@ static int GtkFfi_SetPropObjCmd ( ClientData data, Tcl_Interp *interp, int objc,
 		for ( Tcl_Size i = 0; i < objc2; i++ ) strv[i] = g_strdup ( Tcl_GetString ( objv2[i] ) );
 		g_value_init ( &val, G_TYPE_STRV );
 		g_value_set_static_boxed ( &val, strv );
-		g_object_set_property ( G_OBJECT ( ptr ), prop, &val );
+		g_object_set_property ( G_OBJECT ( (gpointer)(intptr_t)ptr ), prop, &val );
 		g_strfreev ( strv );
 		g_value_unset ( &val );
 		return TCL_OK;
@@ -445,7 +445,7 @@ static int GtkFfi_SetPropObjCmd ( ClientData data, Tcl_Interp *interp, int objc,
 			return TCL_ERROR;
 		}
 	}
-	g_object_set_property ( G_OBJECT ( ptr ), prop, &val );
+	g_object_set_property ( G_OBJECT ( (gpointer)(intptr_t)ptr ), prop, &val );
 	g_value_unset ( &val );
 	return TCL_OK;
 }
@@ -466,7 +466,7 @@ static int GtkFfi_GetPropObjCmd ( ClientData data, Tcl_Interp *interp, int objc,
 	else if ( strcmp ( type, "pointer" ) == 0 ) g_value_init ( &val, G_TYPE_POINTER );
 	else if ( strcmp ( type, "object" ) == 0 ) g_value_init ( &val, G_TYPE_OBJECT );
 	else if ( strcmp ( type, "rgba" ) == 0 ) g_value_init ( &val, gdk_rgba_get_type () );
-	g_object_get_property ( G_OBJECT ( ptr ), prop, &val );
+	g_object_get_property ( G_OBJECT ( (gpointer)(intptr_t)ptr ), prop, &val );
 	if ( G_VALUE_HOLDS_STRING ( &val ) ) Tcl_SetObjResult ( interp, Tcl_NewStringObj ( g_value_get_string ( &val ), -1 ) );
 	else if ( G_VALUE_HOLDS_INT ( &val ) ) Tcl_SetObjResult ( interp, Tcl_NewIntObj ( g_value_get_int ( &val ) ) );
 	else if ( G_VALUE_HOLDS_UINT ( &val ) ) Tcl_SetObjResult ( interp, Tcl_NewWideIntObj ( ( Tcl_WideInt ) g_value_get_uint ( &val ) ) );
@@ -490,7 +490,7 @@ static int GtkFfi_HasPropObjCmd ( ClientData data, Tcl_Interp *interp, int objc,
 	if ( objc != 3 ) { Tcl_WrongNumArgs ( interp, 1, objv, "pointer propertyName" ); return TCL_ERROR; }
 	Tcl_WideInt ptr; Tcl_GetWideIntFromObj ( interp, objv[1], &ptr );
 	const char *prop = Tcl_GetString ( objv[2] );
-	GObjectClass *class = G_OBJECT_GET_CLASS ( G_OBJECT ( ptr ) );
+	GObjectClass *class = G_OBJECT_GET_CLASS ( G_OBJECT ( (gpointer)(intptr_t)ptr ) );
 	GParamSpec *spec = g_object_class_find_property ( class, prop );
 	Tcl_SetObjResult ( interp, Tcl_NewBooleanObj ( spec != NULL ) );
 	return TCL_OK;
@@ -799,6 +799,7 @@ static void TclSignalMarshal ( GClosure *closure, GValue *return_value, guint n_
 		else if ( g_type_is_a ( rtype, G_TYPE_OBJECT ) ) {
 			Tcl_WideInt val = 0; 
 			const char *res_str = Tcl_GetString ( Tcl_GetObjResult ( sd->interp ) );
+			(void)res_str;
 			// fprintf ( stderr, "TCL_SIGNAL_MARSHAL: Raw result from Tcl: '%s'\n", res_str );
 			if ( Tcl_GetWideIntFromObj ( NULL, Tcl_GetObjResult ( sd->interp ), &val ) != TCL_OK ) {
 				// fprintf ( stderr, "TCL_SIGNAL_MARSHAL: Error converting result to WideInt\n" );
@@ -1230,7 +1231,7 @@ static int GtkFfi_DropReadValueAsyncObjCmd ( ClientData data, Tcl_Interp *interp
     drd->script = objv[3];
     Tcl_IncrRefCount ( drd->script );
     
-    gdk_drop_read_value_async ( GDK_DROP ( ptr ), ( GType ) gtype, G_PRIORITY_DEFAULT, NULL, DropReadValueReady, drd );
+    gdk_drop_read_value_async ( GDK_DROP ( (gpointer)(intptr_t)ptr ), ( GType ) gtype, G_PRIORITY_DEFAULT, NULL, DropReadValueReady, drd );
     return TCL_OK;
 }
 
@@ -1246,7 +1247,7 @@ static int GtkFfi_TerminalSpawnObjCmd ( ClientData data, Tcl_Interp *interp, int
     for ( Tcl_Size i = 0; i < argc; i++ ) argv[i] = Tcl_GetString ( argvv[i] );
     argv[argc] = NULL;
 
-    vte_terminal_spawn_async ( VTE_TERMINAL ( ptr ), VTE_PTY_DEFAULT, 
+    vte_terminal_spawn_async ( VTE_TERMINAL ( (gpointer)(intptr_t)ptr ), VTE_PTY_DEFAULT, 
                                strlen ( workingDir ) > 0 ? workingDir : NULL, 
                                argv, NULL, G_SPAWN_DEFAULT, NULL, NULL, NULL, -1, NULL, NULL, NULL );
     
