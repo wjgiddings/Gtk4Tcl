@@ -41,10 +41,10 @@ $(SRC_DIR)/%.o: $(SRC_DIR)/%.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(GUI_HOST): $(WIN_DIR)/gui_host.c
-	$(CC) -mwindows -municode -O2 -Wall -o $@ $< $(shell pkg-config --cflags --libs tcl) -lshell32 -luser32
+	$(CC) -mwindows -municode -DUNICODE -D_UNICODE -O2 -Wall -o $@ $< $(shell pkg-config --cflags --libs tcl) -lshell32 -luser32
 
 $(LAUNCHER): $(WIN_DIR)/launcher.c
-	$(CC) -mwindows -municode -O2 -Wall -o $@ $< -lshell32 -luser32
+	$(CC) -mwindows -municode -DUNICODE -D_UNICODE -O2 -Wall -o $@ $< -lshell32 -luser32
 
 clean:
 	rm -f $(OBJS) $(TARGET) $(GUTTER_TARGET) $(GUI_HOST) $(LAUNCHER)

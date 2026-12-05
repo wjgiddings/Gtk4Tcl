@@ -45,7 +45,7 @@ jobs:
         run: |
           set -o pipefail
           if ! make -f win32/Makefile.win all 2>&1 | tee /tmp/win_build.log; then
-            echo "::error title=UCRT64 Build Failed::$(tail -n 40 /tmp/win_build.log | tr '\n' ' ')"
+            echo "::error title=UCRT64 Build Failed::$(tail -n 15 /tmp/win_build.log | tr '\n' ' ' | cut -c1-3000)"
             exit 1
           fi
 
@@ -53,7 +53,7 @@ jobs:
         run: |
           set -o pipefail
           if ! bash win32/bundle.sh 2>&1 | tee /tmp/win_bundle.log; then
-            echo "::error title=Bundle Failed::$(tail -n 40 /tmp/win_bundle.log | tr '\n' ' ')"
+            echo "::error title=Bundle Failed::$(tail -n 15 /tmp/win_bundle.log | tr '\n' ' ' | cut -c1-3000)"
             exit 1
           fi
 
@@ -79,7 +79,8 @@ jobs:
           $out = & $iscc win32\gtk4tcl.iss 2>&1
           $out | ForEach-Object { Write-Host $_ }
           if ($LASTEXITCODE -ne 0) {
-            $tail = ($out | Select-Object -Last 40) -join ' | '
+            $tail = ($out | Select-Object -Last 15) -join ' | '
+            if ($tail.Length -gt 3000) { $tail = $tail.Substring($tail.Length - 3000) }
             Write-Host "::error title=Inno Setup Failed::$tail"
             exit $LASTEXITCODE
           }
@@ -111,7 +112,8 @@ jobs:
           $smokeOut = & $tclsh (Join-Path $env:GITHUB_WORKSPACE "win32\smoke_test.tcl") 2>&1
           $smokeOut | ForEach-Object { Write-Host $_ }
           if ($LASTEXITCODE -ne 0) {
-            $tail = ($smokeOut | Select-Object -Last 40) -join ' | '
+            $tail = ($smokeOut | Select-Object -Last 15) -join ' | '
+            if ($tail.Length -gt 3000) { $tail = $tail.Substring($tail.Length - 3000) }
             Write-Host "::error title=Smoke Test Failed::$tail"
             exit $LASTEXITCODE
           }
@@ -122,7 +124,8 @@ jobs:
             $ciOut = & $tclsh (Join-Path $env:GITHUB_WORKSPACE "scripts\ci_test.tcl") 2>&1
             $ciOut | ForEach-Object { Write-Host $_ }
             if ($LASTEXITCODE -ne 0) {
-              $tail = ($ciOut | Select-Object -Last 40) -join ' | '
+              $tail = ($ciOut | Select-Object -Last 15) -join ' | '
+              if ($tail.Length -gt 3000) { $tail = $tail.Substring($tail.Length - 3000) }
               Write-Host "::error title=CI Test Failed::$tail"
               exit $LASTEXITCODE
             }
