@@ -31,8 +31,14 @@ namespace eval gcl::profile {
         return [list total $total types $counts]
     }
     
-    ## @brief Returns process memory usage (Linux specific)
+    ## @brief Returns process memory usage in KB
     proc memory_usage {} {
+        if {[gcl::is_windows]} {
+            if {[info commands ::gtk_ffi::memory_kb] ne ""} {
+                return [gtk_ffi::memory_kb]
+            }
+            return 0
+        }
         if {[file exists "/proc/self/statm"]} {
             if {[catch {
                 set f [open "/proc/self/statm" r]

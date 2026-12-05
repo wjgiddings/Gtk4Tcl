@@ -10,8 +10,9 @@ package provide Gtk4Tcl 1.2.4
 
 # Require dependencies
 set gcl_modulePath [file dirname [info script]]
-if {[file exists [file join $gcl_modulePath gtk4tcl.so]]} {
-    load [file join $gcl_modulePath gtk4tcl.so] Gtk4tcl
+set gcl_sharedLib [file join $gcl_modulePath "gtk4tcl[info sharedlibextension]"]
+if {[file exists $gcl_sharedLib]} {
+    load $gcl_sharedLib Gtk4tcl
 } else {
     package require gtk4tcl 1.0
 }

@@ -3,6 +3,12 @@
 
 #include <gtk/gtk.h>
 
+#ifdef _WIN32
+#  define GCL_EXPORT __declspec(dllexport)
+#else
+#  define GCL_EXPORT __attribute__((visibility("default")))
+#endif
+
 G_BEGIN_DECLS
 
 #define GTK_TYPE_TABLE (gtk_table_get_type())
@@ -15,7 +21,7 @@ G_DECLARE_FINAL_TYPE(GtkTable, gtk_table, GTK, TABLE, GtkWidget)
  * 
  * Returns: (transfer full): A new #GtkTable
  */
-GtkWidget* gtk_table_new(void);
+GCL_EXPORT GtkWidget* gtk_table_new(void);
 
 /**
  * gtk_table_set_cell_padding:
@@ -24,7 +30,7 @@ GtkWidget* gtk_table_new(void);
  * 
  * Sets the internal padding applied to every cell in the table.
  */
-void gtk_table_set_cell_padding(GtkTable *table, int padding);
+GCL_EXPORT void gtk_table_set_cell_padding(GtkTable *table, int padding);
 
 /**
  * gtk_table_set_border:
@@ -34,7 +40,7 @@ void gtk_table_set_cell_padding(GtkTable *table, int padding);
  * Sets the width of the table's borders. The border is drawn using a
  * CSS border-collapse like mechanism where inner cell lines do not double up.
  */
-void gtk_table_set_border(GtkTable *table, int border);
+GCL_EXPORT void gtk_table_set_border(GtkTable *table, int border);
 
 /**
  * gtk_table_get_cell_text:
@@ -47,7 +53,7 @@ void gtk_table_set_border(GtkTable *table, int border);
  * Returns: (transfer full) (nullable): A newly allocated string containing 
  * the cell's text, or %NULL if the cell does not exist or has no text.
  */
-char* gtk_table_get_cell_text(GtkTable *table, int row_idx, int col_idx);
+GCL_EXPORT char* gtk_table_get_cell_text(GtkTable *table, int row_idx, int col_idx);
 
 /**
  * gtk_table_add_row:
@@ -57,7 +63,7 @@ char* gtk_table_get_cell_text(GtkTable *table, int row_idx, int col_idx);
  * 
  * Returns: The 0-based index of the newly added row.
  */
-int gtk_table_add_row(GtkTable *table);
+GCL_EXPORT int gtk_table_add_row(GtkTable *table);
 
 /**
  * gtk_table_remove_row:
@@ -66,7 +72,7 @@ int gtk_table_add_row(GtkTable *table);
  * 
  * Removes a specific row and frees all its cell contents.
  */
-void gtk_table_remove_row(GtkTable *table, int row_idx);
+GCL_EXPORT void gtk_table_remove_row(GtkTable *table, int row_idx);
 
 /**
  * gtk_table_clear:
@@ -75,7 +81,7 @@ void gtk_table_remove_row(GtkTable *table, int row_idx);
  * 
  * Clears rows from the table.
  */
-void gtk_table_clear(GtkTable *table, gboolean clear_headers);
+GCL_EXPORT void gtk_table_clear(GtkTable *table, gboolean clear_headers);
 
 /**
  * gtk_table_set_fixed_header_rows:
@@ -84,7 +90,7 @@ void gtk_table_clear(GtkTable *table, gboolean clear_headers);
  * 
  * Sets the number of rows at the top considered headers.
  */
-void gtk_table_set_fixed_header_rows(GtkTable *table, int rows);
+GCL_EXPORT void gtk_table_set_fixed_header_rows(GtkTable *table, int rows);
 
 /**
  * gtk_table_add_cell:
@@ -96,7 +102,7 @@ void gtk_table_set_fixed_header_rows(GtkTable *table, int rows);
  * 
  * Appends a new text cell to the specified row.
  */
-void gtk_table_add_cell(GtkTable *table, int row_idx, const char *text, int colspan, const char *bg_color);
+GCL_EXPORT void gtk_table_add_cell(GtkTable *table, int row_idx, const char *text, int colspan, const char *bg_color);
 
 /**
  * gtk_table_add_image_cell:
@@ -108,7 +114,7 @@ void gtk_table_add_cell(GtkTable *table, int row_idx, const char *text, int cols
  * 
  * Appends a new image cell to the specified row.
  */
-void gtk_table_add_image_cell(GtkTable *table, int row_idx, const char *filepath, int colspan, const char *bg_color);
+GCL_EXPORT void gtk_table_add_image_cell(GtkTable *table, int row_idx, const char *filepath, int colspan, const char *bg_color);
 
 
 
@@ -121,7 +127,7 @@ void gtk_table_add_image_cell(GtkTable *table, int row_idx, const char *filepath
  * 
  * Sets the raw text (formula) of a specific cell.
  */
-void gtk_table_cell_set_raw_text(GtkTable *table, int row_idx, int col_idx, const char *raw_text);
+GCL_EXPORT void gtk_table_cell_set_raw_text(GtkTable *table, int row_idx, int col_idx, const char *raw_text);
 
 /**
  * gtk_table_cell_set_text:
@@ -132,7 +138,7 @@ void gtk_table_cell_set_raw_text(GtkTable *table, int row_idx, int col_idx, cons
  * 
  * Sets the display text (Pango markup) of a specific cell.
  */
-void gtk_table_cell_set_text(GtkTable *table, int row_idx, int col_idx, const char *text);
+GCL_EXPORT void gtk_table_cell_set_text(GtkTable *table, int row_idx, int col_idx, const char *text);
 
 /**
  * gtk_table_cell_set_image:
@@ -143,7 +149,7 @@ void gtk_table_cell_set_text(GtkTable *table, int row_idx, int col_idx, const ch
  * 
  * Sets the image of a specific cell.
  */
-void gtk_table_cell_set_image(GtkTable *table, int row_idx, int col_idx, const char *filepath);
+GCL_EXPORT void gtk_table_cell_set_image(GtkTable *table, int row_idx, int col_idx, const char *filepath);
 
 G_END_DECLS
 

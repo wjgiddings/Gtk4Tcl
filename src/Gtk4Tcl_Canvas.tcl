@@ -128,8 +128,8 @@ namespace eval gcl {
         if {[llength $args] > 0 && ![string match "-*" [lindex $args 0]]} { return [introspect canvas {*}$args] }
 
         # Create with accessible-role "img" (15)
-        set type_id [gtk_ffi::call gtk_drawing_area_get_type long]
-        set ptr [gtk_ffi::call g_object_new pointer long $type_id string "accessible-role" int 15 pointer 0]
+        set type_id [gtk_ffi::call gtk_drawing_area_get_type gtype]
+        set ptr [gtk_ffi::call g_object_new pointer gtype $type_id string "accessible-role" int 15 pointer 0]
         set cmd [new_id canv]
         
         variable canvas_items
@@ -840,7 +840,7 @@ namespace eval gcl {
                         gtk_ffi::call g_object_unref void pointer $handle
                     } elseif {$itype eq "svg_data"} {
                         set data [lindex $args 2]
-                        set handle [gtk_ffi::call rsvg_handle_new_from_data pointer string $data long [string length $data] pointer 0]
+                        set handle [gtk_ffi::call rsvg_handle_new_from_data pointer string $data size [string length $data] pointer 0]
                         if {$handle == 0} { return -code error "Failed to load SVG data" }
                         
                         set dim [gcl::malloc 24]
@@ -1517,7 +1517,7 @@ namespace eval gcl {
                                 set data [dict get $item data]
                                 set handle 0
                                 if {$data ne ""} {
-                                    set handle [gtk_ffi::call rsvg_handle_new_from_data pointer string $data long [string length $data] pointer 0]
+                                    set handle [gtk_ffi::call rsvg_handle_new_from_data pointer string $data size [string length $data] pointer 0]
                                     if {$handle != 0} {
                                         dict set canvas_items($cmd) $id _rsvg_handle $handle
                                     }

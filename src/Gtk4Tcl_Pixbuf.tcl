@@ -100,7 +100,7 @@ namespace eval gcl {
         set hash_input "$math_string|$fg|$bg|$dpi"
         set hash_hex [format "%08x" [zlib crc32 $hash_input]]
         
-        set cache_dir "/tmp/gcl_math_cache"
+        set cache_dir [gcl::temp_dir gcl_math_cache]
         if {![file exists $cache_dir]} {
             file mkdir $cache_dir
         }
@@ -174,7 +174,7 @@ namespace eval gcl {
         set hash_input "$dot_string|$engine"
         set hash_hex [format "%08x" [zlib crc32 $hash_input]]
         
-        set cache_dir "/tmp/gcl_graph_cache"
+        set cache_dir [gcl::temp_dir gcl_graph_cache]
         if {![file exists $cache_dir]} {
             file mkdir $cache_dir
         }

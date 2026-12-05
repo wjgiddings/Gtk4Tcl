@@ -43,3 +43,8 @@ stress_test_output.ui
 # Local/private configs & experiments containing API keys
 Gtk4AIUI/
 **/.mara_workspace_config
+
+# Windows port build outputs
+win32/dist/
+win32/*.exe
+win32/*.o

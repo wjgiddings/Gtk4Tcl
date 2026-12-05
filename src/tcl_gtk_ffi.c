@@ -18,19 +18,45 @@
  * MA 02110-1301, USA.
  */
 
+#ifndef _WIN32
 #define _GNU_SOURCE
+#endif
 #include <tcl.h>
 #include <ffi.h>
-#define GL_GLEXT_PROTOTYPES
-#include <GL/gl.h>
-#include <dlfcn.h>
+#include <stdint.h>
+#include <stddef.h>
 #include <gtk/gtk.h>
-#include <vte/vte.h>
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
-#include <X11/Xlib.h>
 
+#if TCL_MAJOR_VERSION < 9
+typedef int Tcl_Size;
+#endif
+
+#ifdef _WIN32
+#  include <epoxy/gl.h>
+#  include "../win32/platform_win.h"
+#else
+#  ifndef HAVE_X11
+#    define HAVE_X11 1
+#  endif
+#  ifndef HAVE_VTE
+#    define HAVE_VTE 1
+#  endif
+#  define GCL_EXPORT __attribute__((visibility("default")))
+#  define GL_GLEXT_PROTOTYPES
+#  include <GL/gl.h>
+#  include <dlfcn.h>
+#  ifdef HAVE_VTE
+#    include <vte/vte.h>
+#  endif
+#  ifdef HAVE_X11
+#    include <X11/Xlib.h>
+#  endif
+#endif
+
+#ifndef _WIN32
 static void *gtk_handle = NULL;
 static void *gobject_handle = NULL;
 static void *gio_handle = NULL;
@@ -38,11 +64,17 @@ static void *webkit_handle = NULL;
 static void *rsvg_handle = NULL;
 static void *cairo_handle = NULL;
 
+#ifdef HAVE_X11
 static int GtkFfi_IgnoreXErrors(Display *display, XErrorEvent *event) {
     return 0;
 }
+#endif
+#endif
 
 static void GtkFfi_InitHandles() {
+#ifdef _WIN32
+    gcl_win_init_modules();
+#else
     if (gtk_handle) return;
     gtk_handle = dlopen("libgtk-4.so.1", RTLD_NOW | RTLD_GLOBAL);
     if (!gtk_handle) gtk_handle = dlopen("libgtk-4.so", RTLD_NOW | RTLD_GLOBAL);
@@ -53,7 +85,10 @@ static void GtkFfi_InitHandles() {
     if (!rsvg_handle) rsvg_handle = dlopen("librsvg-2.so", RTLD_NOW | RTLD_GLOBAL);
     cairo_handle = dlopen("libcairo.so.2", RTLD_NOW | RTLD_GLOBAL);
     if (!cairo_handle) cairo_handle = dlopen("libcairo.so", RTLD_NOW | RTLD_GLOBAL);
+#ifdef HAVE_X11
     XSetErrorHandler(GtkFfi_IgnoreXErrors);
+#endif
+#endif
 }
 
 typedef struct {
@@ -81,6 +116,10 @@ static ffi_type* GetFfiType ( const char *typeName )
 	if ( strcmp ( typeName, "pointer" ) == 0 ) return &ffi_type_pointer;
 	if ( strcmp ( typeName, "bool" ) == 0 ) return &ffi_type_sint;
 	if ( strcmp ( typeName, "int64" ) == 0 ) return &ffi_type_sint64;
+	if ( strcmp ( typeName, "uint64" ) == 0 ) return &ffi_type_uint64;
+	if ( strcmp ( typeName, "gtype" ) == 0 ) return (sizeof(GType) == 8 ? &ffi_type_uint64 : &ffi_type_uint32);
+	if ( strcmp ( typeName, "size" ) == 0 ) return (sizeof(size_t) == 8 ? &ffi_type_uint64 : &ffi_type_uint32);
+	if ( strcmp ( typeName, "ssize" ) == 0 ) return (sizeof(ptrdiff_t) == 8 ? &ffi_type_sint64 : &ffi_type_sint32);
 	return &ffi_type_void;
 }
 
@@ -91,20 +130,27 @@ static ffi_type* GetFfiType ( const char *typeName )
 #define TYPE_POINTER 3
 #define TYPE_STRING 4
 #define TYPE_INT64 5
+#define TYPE_LONG 6
+#define TYPE_ULONG 7
+#define TYPE_UINT64 8
 
 static int GetInternalType ( const char *name )
 {
 	if ( strcmp ( name, "void" ) == 0 ) return TYPE_VOID;
 	if ( strcmp ( name, "uint" ) == 0 ) return TYPE_INT;
 	if ( strcmp ( name, "int" ) == 0 ) return TYPE_INT;
-	if ( strcmp ( name, "ulong" ) == 0 ) return TYPE_POINTER;
-	if ( strcmp ( name, "long" ) == 0 ) return TYPE_POINTER;
+	if ( strcmp ( name, "ulong" ) == 0 ) return TYPE_ULONG;
+	if ( strcmp ( name, "long" ) == 0 ) return TYPE_LONG;
 	if ( strcmp ( name, "bool" ) == 0 ) return TYPE_INT;
 	if ( strcmp ( name, "double" ) == 0 ) return TYPE_DOUBLE;
 	if ( strcmp ( name, "float" ) == 0 ) return TYPE_DOUBLE;
 	if ( strcmp ( name, "pointer" ) == 0 ) return TYPE_POINTER;
 	if ( strcmp ( name, "string" ) == 0 ) return TYPE_STRING;
 	if ( strcmp ( name, "int64" ) == 0 ) return TYPE_INT64;
+	if ( strcmp ( name, "uint64" ) == 0 ) return TYPE_UINT64;
+	if ( strcmp ( name, "gtype" ) == 0 ) return (sizeof(GType) == 8 ? TYPE_UINT64 : TYPE_INT);
+	if ( strcmp ( name, "size" ) == 0 ) return (sizeof(size_t) == 8 ? TYPE_UINT64 : TYPE_INT);
+	if ( strcmp ( name, "ssize" ) == 0 ) return (sizeof(ptrdiff_t) == 8 ? TYPE_INT64 : TYPE_INT);
 	return TYPE_VOID;
 }
 
@@ -273,10 +319,16 @@ static int GtkFfi_CallObjCmd ( ClientData clientData, Tcl_Interp *interp, int ob
 	if ( objc < 3 || ( objc - 3 ) % 2 != 0 ) { Tcl_WrongNumArgs ( interp, 1, objv, "symbolName returnType ?argType argValue ...?" ); return TCL_ERROR; }
 	const char *symbolName = Tcl_GetString ( objv[1] );
 	const char *retTypeName = Tcl_GetString ( objv[2] );
+#ifdef _WIN32
+	int is_indirect = 0;
+	void *funcPtr = gcl_win_resolve_symbol ( symbolName, &is_indirect );
+	(void)is_indirect;
+#else
 	void *funcPtr = dlsym ( webkit_handle, symbolName ); if ( !funcPtr ) funcPtr = dlsym ( gtk_handle, symbolName ); if ( !funcPtr ) funcPtr = dlsym ( gobject_handle, symbolName ); if ( !funcPtr ) funcPtr = dlsym ( gio_handle, symbolName ); if ( !funcPtr ) funcPtr = dlsym ( rsvg_handle, symbolName ); if ( !funcPtr ) funcPtr = dlsym ( cairo_handle, symbolName ); if ( !funcPtr ) funcPtr = dlsym ( RTLD_DEFAULT, symbolName );
 	if ( !funcPtr ) funcPtr = dlsym ( gtk_handle, symbolName );
 	if ( !funcPtr ) funcPtr = dlsym ( gobject_handle, symbolName );
 	if ( !funcPtr ) funcPtr = dlsym ( gio_handle, symbolName );
+#endif
 	if ( !funcPtr ) { Tcl_SetObjResult ( interp, Tcl_ObjPrintf ( "could not resolve symbol: %s", symbolName ) ); return TCL_ERROR; }
 	int nargs = ( objc - 3 ) / 2;
 	ffi_type **argTypes = malloc ( sizeof ( ffi_type* ) * ( nargs > 0 ? nargs : 1 ) );
@@ -287,46 +339,57 @@ static int GtkFfi_CallObjCmd ( ClientData clientData, Tcl_Interp *interp, int ob
 		const char *argTypeName = Tcl_GetString ( objv[3 + i * 2] );
 		Tcl_Obj *argValObj = objv[4 + i * 2];
 		argTypes[i] = GetFfiType ( argTypeName );
-		void *p = malloc ( 64 ); values[i] = p;
-		if ( strcmp ( argTypeName, "int" ) == 0 ) { int val; Tcl_GetIntFromObj ( interp, argValObj, &val ); * ( int* ) p = val; argValues[i] = p; }
-		else if ( strcmp ( argTypeName, "uint" ) == 0 ) { int val; Tcl_GetIntFromObj ( interp, argValObj, &val ); * ( unsigned int* ) p = ( unsigned int ) val; argValues[i] = p; }
-		else if ( strcmp ( argTypeName, "long" ) == 0 ) { Tcl_WideInt val; Tcl_GetWideIntFromObj ( interp, argValObj, &val ); * ( long* ) p = (long)val; argValues[i] = p; }
-		else if ( strcmp ( argTypeName, "ulong" ) == 0 ) { Tcl_WideInt val; Tcl_GetWideIntFromObj ( interp, argValObj, &val ); * ( unsigned long* ) p = ( unsigned long ) val; argValues[i] = p; }
-		else if ( strcmp ( argTypeName, "float" ) == 0 ) { double val; Tcl_GetDoubleFromObj ( interp, argValObj, &val ); * ( float* ) p = ( float ) val; argValues[i] = p; }
-		else if ( strcmp ( argTypeName, "double" ) == 0 ) { double val; Tcl_GetDoubleFromObj ( interp, argValObj, &val ); * ( double* ) p = val; argValues[i] = p; }
+		void *p = calloc ( 1, 64 ); values[i] = p;
+		if ( strcmp ( argTypeName, "int" ) == 0 ) { int val = 0; Tcl_GetIntFromObj ( interp, argValObj, &val ); * ( int* ) p = val; argValues[i] = p; }
+		else if ( strcmp ( argTypeName, "uint" ) == 0 ) { int val = 0; Tcl_GetIntFromObj ( interp, argValObj, &val ); * ( unsigned int* ) p = ( unsigned int ) val; argValues[i] = p; }
+		else if ( strcmp ( argTypeName, "long" ) == 0 ) { Tcl_WideInt val = 0; Tcl_GetWideIntFromObj ( interp, argValObj, &val ); * ( long* ) p = (long)val; argValues[i] = p; }
+		else if ( strcmp ( argTypeName, "ulong" ) == 0 ) { Tcl_WideInt val = 0; Tcl_GetWideIntFromObj ( interp, argValObj, &val ); * ( unsigned long* ) p = ( unsigned long ) val; argValues[i] = p; }
+		else if ( strcmp ( argTypeName, "float" ) == 0 ) { double val = 0.0; Tcl_GetDoubleFromObj ( interp, argValObj, &val ); * ( float* ) p = ( float ) val; argValues[i] = p; }
+		else if ( strcmp ( argTypeName, "double" ) == 0 ) { double val = 0.0; Tcl_GetDoubleFromObj ( interp, argValObj, &val ); * ( double* ) p = val; argValues[i] = p; }
 		else if ( strcmp ( argTypeName, "string" ) == 0 ) { char *val = Tcl_GetString ( argValObj ); * ( char** ) p = val; argValues[i] = p; }
 		else if ( strcmp ( argTypeName, "pointer" ) == 0 ) {
-			Tcl_WideInt val;
+			Tcl_WideInt val = 0;
 			if ( Tcl_GetWideIntFromObj ( NULL, argValObj, &val ) == TCL_OK ) {
-				* ( void** ) p = ( void* ) val;
+				* ( void** ) p = ( void* )( intptr_t ) val;
 			} else {
 				const char *str = Tcl_GetString ( argValObj );
 				if ( str[0] == '0' && ( str[1] == 'x' || str[1] == 'X' ) ) {
-					* ( void** ) p = ( void* ) strtoull ( str, NULL, 16 );
+					* ( void** ) p = ( void* )( uintptr_t ) strtoull ( str, NULL, 16 );
 				} else {
-					int len;
+					Tcl_Size len;
 					unsigned char *bytes = Tcl_GetByteArrayFromObj ( argValObj, &len );
 					* ( void** ) p = ( void* ) bytes;
 				}
 			}
 			argValues[i] = p;
 		}
-		else if ( strcmp ( argTypeName, "bool" ) == 0 ) { int val; Tcl_GetBooleanFromObj ( interp, argValObj, &val ); * ( int* ) p = val; argValues[i] = p; }
-		else if ( strcmp ( argTypeName, "int64" ) == 0 ) { Tcl_WideInt val; Tcl_GetWideIntFromObj ( interp, argValObj, &val ); * ( int64_t* ) p = ( int64_t ) val; argValues[i] = p; }
+		else if ( strcmp ( argTypeName, "bool" ) == 0 ) { int val = 0; Tcl_GetBooleanFromObj ( interp, argValObj, &val ); * ( int* ) p = val; argValues[i] = p; }
+		else if ( strcmp ( argTypeName, "int64" ) == 0 ) { Tcl_WideInt val = 0; Tcl_GetWideIntFromObj ( interp, argValObj, &val ); * ( int64_t* ) p = ( int64_t ) val; argValues[i] = p; }
+		else if ( strcmp ( argTypeName, "uint64" ) == 0 ) { Tcl_WideInt val = 0; Tcl_GetWideIntFromObj ( interp, argValObj, &val ); * ( uint64_t* ) p = ( uint64_t ) val; argValues[i] = p; }
+		else if ( strcmp ( argTypeName, "gtype" ) == 0 ) { Tcl_WideInt val = 0; Tcl_GetWideIntFromObj ( interp, argValObj, &val ); * ( GType* ) p = ( GType ) val; argValues[i] = p; }
+		else if ( strcmp ( argTypeName, "size" ) == 0 ) { Tcl_WideInt val = 0; Tcl_GetWideIntFromObj ( interp, argValObj, &val ); * ( size_t* ) p = ( size_t ) val; argValues[i] = p; }
+		else if ( strcmp ( argTypeName, "ssize" ) == 0 ) { Tcl_WideInt val = 0; Tcl_GetWideIntFromObj ( interp, argValObj, &val ); * ( ptrdiff_t* ) p = ( ptrdiff_t ) val; argValues[i] = p; }
 	}
 	ffi_cif cif;
 	if ( ffi_prep_cif ( &cif, FFI_DEFAULT_ABI, nargs, retType, argTypes ) != FFI_OK ) {
 		for ( int i = 0; i < nargs; i++ ) free ( values[i] );
+		free ( argTypes ); free ( argValues ); free ( values );
 		Tcl_SetObjResult ( interp, Tcl_NewStringObj ( "ffi_prep_cif failed", -1 ) ); return TCL_ERROR;
 	}
-	void *rc = malloc ( 64 ); ffi_call ( &cif, FFI_FN ( funcPtr ), rc, argValues );
+	void *rc = calloc ( 1, 64 ); ffi_call ( &cif, FFI_FN ( funcPtr ), rc, argValues );
 	int intRetType = GetInternalType ( retTypeName );
 	if ( intRetType == TYPE_VOID ) Tcl_ResetResult ( interp );
 	else if (intRetType == TYPE_POINTER) {
-		Tcl_SetObjResult ( interp, Tcl_NewWideIntObj ( ( Tcl_WideInt ) * ( void** ) rc ) );
+		Tcl_SetObjResult ( interp, Tcl_NewWideIntObj ( ( Tcl_WideInt )( intptr_t ) * ( void** ) rc ) );
+	}
+	else if ( intRetType == TYPE_LONG ) {
+		Tcl_SetObjResult ( interp, Tcl_NewWideIntObj ( ( Tcl_WideInt ) * ( long* ) rc ) );
+	}
+	else if ( intRetType == TYPE_ULONG ) {
+		Tcl_SetObjResult ( interp, Tcl_NewWideIntObj ( ( Tcl_WideInt ) * ( unsigned long* ) rc ) );
 	}
 	else if ( intRetType == TYPE_INT ) {
-        if (retType == &ffi_type_uint) Tcl_SetObjResult ( interp, Tcl_NewWideIntObj ( ( Tcl_WideInt ) * ( unsigned int* ) rc ) );
+        if (retType == &ffi_type_uint || retType == &ffi_type_uint32) Tcl_SetObjResult ( interp, Tcl_NewWideIntObj ( ( Tcl_WideInt ) * ( unsigned int* ) rc ) );
         else Tcl_SetObjResult ( interp, Tcl_NewIntObj ( * ( int* ) rc ) );
     }
 	else if ( intRetType == TYPE_DOUBLE ) {
@@ -334,7 +397,8 @@ static int GtkFfi_CallObjCmd ( ClientData clientData, Tcl_Interp *interp, int ob
 		else Tcl_SetObjResult ( interp, Tcl_NewDoubleObj ( * ( double* ) rc ) );
 	}
 	else if ( intRetType == TYPE_STRING ) { char *s = * ( char** ) rc; Tcl_SetObjResult ( interp, Tcl_NewStringObj ( s ? s : "", -1 ) ); }
-	else if ( intRetType == TYPE_INT64 ) Tcl_SetObjResult ( interp, Tcl_NewWideIntObj ( * ( Tcl_WideInt* ) rc ) );
+	else if ( intRetType == TYPE_INT64 ) Tcl_SetObjResult ( interp, Tcl_NewWideIntObj ( ( Tcl_WideInt ) * ( int64_t* ) rc ) );
+	else if ( intRetType == TYPE_UINT64 ) Tcl_SetObjResult ( interp, Tcl_NewWideIntObj ( ( Tcl_WideInt ) * ( uint64_t* ) rc ) );
 	for ( int i = 0; i < nargs; i++ ) free ( values[i] );
 	free ( argTypes ); free ( argValues ); free ( values ); free ( rc );
 	return TCL_OK;
@@ -357,11 +421,11 @@ static int GtkFfi_SetPropObjCmd ( ClientData data, Tcl_Interp *interp, int objc,
 	else if ( strcmp ( type, "float" ) == 0 ) { double v; Tcl_GetDoubleFromObj ( interp, objv[4], &v ); g_value_init ( &val, G_TYPE_FLOAT ); g_value_set_float ( &val, ( float ) v ); }
 	else if ( strcmp ( type, "pointer" ) == 0 ) { Tcl_WideInt v; Tcl_GetWideIntFromObj ( interp, objv[4], &v ); g_value_init ( &val, G_TYPE_POINTER ); g_value_set_pointer ( &val, ( void* ) v ); }
 	else if ( strcmp ( type, "strv" ) == 0 ) {
-		int objc2;
+		Tcl_Size objc2;
 		Tcl_Obj **objv2;
 		Tcl_ListObjGetElements ( interp, objv[4], &objc2, &objv2 );
 		char **strv = g_new0 ( char *, objc2 + 1 );
-		for ( int i = 0; i < objc2; i++ ) strv[i] = g_strdup ( Tcl_GetString ( objv2[i] ) );
+		for ( Tcl_Size i = 0; i < objc2; i++ ) strv[i] = g_strdup ( Tcl_GetString ( objv2[i] ) );
 		g_value_init ( &val, G_TYPE_STRV );
 		g_value_set_static_boxed ( &val, strv );
 		g_object_set_property ( G_OBJECT ( ptr ), prop, &val );
@@ -456,8 +520,8 @@ static int GtkFfi_MemsetObjCmd ( ClientData data, Tcl_Interp *interp, int objc, 
 static int GtkFfi_PutDataObjCmd ( ClientData data, Tcl_Interp *interp, int objc, Tcl_Obj * const objv[] ) {
     if ( objc != 3 ) { Tcl_WrongNumArgs ( interp, 1, objv, "pointer data" ); return TCL_ERROR; }
     Tcl_WideInt ptr; Tcl_GetWideIntFromObj ( interp, objv[1], &ptr );
-    int len; unsigned char *bin = Tcl_GetByteArrayFromObj ( objv[2], &len );
-    memcpy ( ( void * ) ptr, bin, len );
+    Tcl_Size len; unsigned char *bin = Tcl_GetByteArrayFromObj ( objv[2], &len );
+    memcpy ( ( void * )( intptr_t ) ptr, bin, ( size_t ) len );
     return TCL_OK;
 }
 
@@ -492,7 +556,18 @@ static int GtkFfi_GetStrvItemObjCmd ( ClientData clientData, Tcl_Interp *interp,
     return TCL_OK;
 }
 
-static int GtkFfi_DlopenObjCmd ( ClientData clientData, Tcl_Interp *interp, int objc, Tcl_Obj *const objv[] ) { const char *path = Tcl_GetString ( objv[1] ); void *handle = dlopen ( path, RTLD_NOW | RTLD_GLOBAL ); if ( !handle ) return TCL_ERROR; Tcl_SetObjResult ( interp, Tcl_NewWideIntObj ( ( Tcl_WideInt ) handle ) ); return TCL_OK; }
+static int GtkFfi_DlopenObjCmd ( ClientData clientData, Tcl_Interp *interp, int objc, Tcl_Obj *const objv[] ) {
+    if ( objc != 2 ) { Tcl_WrongNumArgs ( interp, 1, objv, "path" ); return TCL_ERROR; }
+    const char *path = Tcl_GetString ( objv[1] );
+#ifdef _WIN32
+    void *handle = gcl_win_dlopen ( path );
+#else
+    void *handle = dlopen ( path, RTLD_NOW | RTLD_GLOBAL );
+#endif
+    if ( !handle ) return TCL_ERROR;
+    Tcl_SetObjResult ( interp, Tcl_NewWideIntObj ( ( Tcl_WideInt )( intptr_t ) handle ) );
+    return TCL_OK;
+}
 
 static gboolean GtkFfi_TickCallback ( GtkWidget *widget, GdkFrameClock *frame_clock, gpointer user_data ) {
 	TclSignalData *sd = ( TclSignalData * ) user_data;
@@ -572,10 +647,10 @@ static Tcl_Obj* GtkFfi_GValueToObj ( Tcl_Interp *interp, const GValue *v ) {
 
 static int GtkFfi_ContentFormatsNewObjCmd ( ClientData data, Tcl_Interp *interp, int objc, Tcl_Obj * const objv[] ) {
 	if ( objc != 2 ) { Tcl_WrongNumArgs ( interp, 1, objv, "mimeTypeList" ); return TCL_ERROR; }
-	int listObjc; Tcl_Obj **listObjv;
+	Tcl_Size listObjc; Tcl_Obj **listObjv;
 	if ( Tcl_ListObjGetElements ( interp, objv[1], &listObjc, &listObjv ) != TCL_OK ) return TCL_ERROR;
 	GdkContentFormatsBuilder *builder = gdk_content_formats_builder_new ();
-	for ( int i = 0; i < listObjc; i++ ) {
+	for ( Tcl_Size i = 0; i < listObjc; i++ ) {
 		gdk_content_formats_builder_add_mime_type ( builder, Tcl_GetString ( listObjv[i] ) );
 	}
 	GdkContentFormats *formats = gdk_content_formats_builder_free_to_formats ( builder );
@@ -644,23 +719,23 @@ static int GtkFfi_ContentProviderNewForStringObjCmd ( ClientData data, Tcl_Inter
 static int GtkFfi_ContentProviderNewForBytesObjCmd ( ClientData data, Tcl_Interp *interp, int objc, Tcl_Obj * const objv[] ) {
 	if ( objc != 3 ) { Tcl_WrongNumArgs ( interp, 1, objv, "mimeType data" ); return TCL_ERROR; }
 	const char *mime = Tcl_GetString ( objv[1] );
-	int len = 0;
+	Tcl_Size len = 0;
 	const char *data_ptr = Tcl_GetStringFromObj ( objv[2], &len );
-	GBytes *bytes = g_bytes_new ( data_ptr, len );
+	GBytes *bytes = g_bytes_new ( data_ptr, ( gsize ) len );
 	GdkContentProvider *provider = gdk_content_provider_new_for_bytes ( mime, bytes );
 	g_bytes_unref ( bytes );
-	Tcl_SetObjResult ( interp, Tcl_NewWideIntObj ( ( Tcl_WideInt ) provider ) );
+	Tcl_SetObjResult ( interp, Tcl_NewWideIntObj ( ( Tcl_WideInt )( intptr_t ) provider ) );
 	return TCL_OK;
 }
 
 static void TclSignalMarshal ( GClosure *closure, GValue *return_value, guint n_param_values, const GValue *param_values, gpointer invocation_hint, gpointer marshal_data ) {
 	TclSignalData *sd = ( TclSignalData * ) closure->data;
-	int script_objc; Tcl_Obj **script_objv;
+	Tcl_Size script_objc; Tcl_Obj **script_objv;
 	Tcl_ListObjGetElements ( sd->interp, sd->script, &script_objc, &script_objv );
 	// fprintf ( stderr, "TCL_SIGNAL_MARSHAL: Executing script: %s\n", Tcl_GetString ( sd->script ) );
-	int total_objc = script_objc + n_param_values;
+	Tcl_Size total_objc = script_objc + n_param_values;
 	Tcl_Obj **objv = ( Tcl_Obj ** ) malloc ( sizeof ( Tcl_Obj * ) * total_objc );
-	for ( int i = 0; i < script_objc; i++ ) objv[i] = script_objv[i];
+	for ( Tcl_Size i = 0; i < script_objc; i++ ) objv[i] = script_objv[i];
 
 	for ( guint i = 0; i < n_param_values; i++ ) {
 		Tcl_Obj *arg = NULL;
@@ -864,7 +939,26 @@ static int GtkFfi_SignalConnectObjCmd ( ClientData clientData, Tcl_Interp *inter
 	Tcl_SetObjResult ( interp, Tcl_NewWideIntObj ( ( Tcl_WideInt ) g_signal_connect_closure ( ( GObject* ) ptrVal, signalName, closure, FALSE ) ) ); return TCL_OK;
 }
 
-static void GtkFfi_MainLoopProc() { while ( 1 ) { g_main_context_iteration ( NULL, TRUE ); while ( Tcl_DoOneEvent ( TCL_ALL_EVENTS | TCL_DONT_WAIT ) ); } }
+#ifdef _WIN32
+static gboolean GclWinTclPumpCb(gpointer data) {
+	(void)data;
+	while (Tcl_DoOneEvent(TCL_ALL_EVENTS | TCL_DONT_WAIT)) {}
+	return G_SOURCE_CONTINUE;
+}
+#endif
+
+static void GtkFfi_MainLoopProc() {
+#ifdef _WIN32
+	guint pump_id = g_timeout_add(16, GclWinTclPumpCb, NULL);
+	while (1) {
+		g_main_context_iteration(NULL, TRUE);
+		while (Tcl_DoOneEvent(TCL_ALL_EVENTS | TCL_DONT_WAIT)) {}
+	}
+	g_source_remove(pump_id);
+#else
+	while ( 1 ) { g_main_context_iteration ( NULL, TRUE ); while ( Tcl_DoOneEvent ( TCL_ALL_EVENTS | TCL_DONT_WAIT ) ); }
+#endif
+}
 static int GtkFfi_SetMainLoopObjCmd ( ClientData clientData, Tcl_Interp *interp, int objc, Tcl_Obj *const objv[] ) { Tcl_SetMainLoop ( GtkFfi_MainLoopProc ); return TCL_OK; }
 
 static void get_tag_names_cb ( GtkTextTag *tag, gpointer data ) {
@@ -1001,15 +1095,17 @@ static int GtkFfi_GlUniformMatrix4fvObjCmd ( ClientData data, Tcl_Interp *interp
     Tcl_GetIntFromObj ( interp, objv[1], &loc );
     Tcl_GetIntFromObj ( interp, objv[2], &count );
     Tcl_GetIntFromObj ( interp, objv[3], &transpose );
-    Tcl_Obj **listv; int listc;
+    if ( count <= 0 ) { Tcl_SetResult ( interp, "Matrix count must be positive", TCL_STATIC ); return TCL_ERROR; }
+    Tcl_Obj **listv; Tcl_Size listc;
     if ( Tcl_ListObjGetElements ( interp, objv[4], &listc, &listv ) != TCL_OK ) return TCL_ERROR;
-    if ( listc < count * 16 ) { Tcl_SetResult ( interp, "Matrix list too small", TCL_STATIC ); return TCL_ERROR; }
-    float mat[16 * count];
-    for ( int i = 0; i < listc && i < 16 * count; i++ ) {
+    if ( listc < (Tcl_Size)count * 16 ) { Tcl_SetResult ( interp, "Matrix list too small", TCL_STATIC ); return TCL_ERROR; }
+    float *mat = g_new ( float, 16 * count );
+    for ( int i = 0; i < (int)listc && i < 16 * count; i++ ) {
         double d; Tcl_GetDoubleFromObj ( interp, listv[i], &d );
         mat[i] = ( float ) d;
     }
     glUniformMatrix4fv ( loc, count, transpose, mat );
+    g_free ( mat );
     return TCL_OK;
 }
 
@@ -1139,14 +1235,15 @@ static int GtkFfi_DropReadValueAsyncObjCmd ( ClientData data, Tcl_Interp *interp
 }
 
 static int GtkFfi_TerminalSpawnObjCmd ( ClientData data, Tcl_Interp *interp, int objc, Tcl_Obj * const objv[] ) {
+#ifdef HAVE_VTE
     if ( objc != 4 ) { Tcl_WrongNumArgs ( interp, 1, objv, "terminalPtr workingDir argvList" ); return TCL_ERROR; }
     Tcl_WideInt ptr = 0; Tcl_GetWideIntFromObj ( interp, objv[1], &ptr );
     const char *workingDir = Tcl_GetString ( objv[2] );
-    int argc; Tcl_Obj **argvv;
+    Tcl_Size argc; Tcl_Obj **argvv;
     if ( Tcl_ListObjGetElements ( interp, objv[3], &argc, &argvv ) != TCL_OK ) return TCL_ERROR;
     
     char **argv = malloc ( sizeof ( char * ) * ( argc + 1 ) );
-    for ( int i = 0; i < argc; i++ ) argv[i] = Tcl_GetString ( argvv[i] );
+    for ( Tcl_Size i = 0; i < argc; i++ ) argv[i] = Tcl_GetString ( argvv[i] );
     argv[argc] = NULL;
 
     vte_terminal_spawn_async ( VTE_TERMINAL ( ptr ), VTE_PTY_DEFAULT, 
@@ -1156,10 +1253,51 @@ static int GtkFfi_TerminalSpawnObjCmd ( ClientData data, Tcl_Interp *interp, int
     // Note: We're leaking argv here for simplicity in this async call, 
     // but in a production bridge we'd handle cleanup in the callback.
     return TCL_OK;
+#else
+    (void)data; (void)objc; (void)objv;
+    Tcl_SetObjResult ( interp, Tcl_NewStringObj ( "gcl::terminal is not supported on Windows", -1 ) );
+    return TCL_ERROR;
+#endif
 }
 
+#ifdef _WIN32
+static int GtkFfi_WinMoveObjCmd ( ClientData data, Tcl_Interp *interp, int objc, Tcl_Obj * const objv[] ) {
+    (void)data;
+    if ( objc != 4 ) { Tcl_WrongNumArgs ( interp, 1, objv, "surfacePtr x y" ); return TCL_ERROR; }
+    Tcl_WideInt ptr = 0;
+    int x = 0, y = 0;
+    if ( Tcl_GetWideIntFromObj ( interp, objv[1], &ptr ) != TCL_OK ) return TCL_ERROR;
+    if ( Tcl_GetIntFromObj ( interp, objv[2], &x ) != TCL_OK ) return TCL_ERROR;
+    if ( Tcl_GetIntFromObj ( interp, objv[3], &y ) != TCL_OK ) return TCL_ERROR;
+    gcl_win_move_surface ( ( GdkSurface * )( intptr_t ) ptr, x, y );
+    return TCL_OK;
+}
 
-__attribute__((visibility("default"))) int Gtk4tcl_Init ( Tcl_Interp *interp ) {
+static int GtkFfi_WinCursorPosObjCmd ( ClientData data, Tcl_Interp *interp, int objc, Tcl_Obj * const objv[] ) {
+    (void)data; (void)objv;
+    if ( objc != 1 ) { Tcl_WrongNumArgs ( interp, 1, objv, "" ); return TCL_ERROR; }
+    int x = 0, y = 0;
+    if ( gcl_win_get_cursor_pos ( &x, &y ) ) {
+        Tcl_Obj *res = Tcl_NewListObj ( 0, NULL );
+        Tcl_ListObjAppendElement ( interp, res, Tcl_NewIntObj ( x ) );
+        Tcl_ListObjAppendElement ( interp, res, Tcl_NewIntObj ( y ) );
+        Tcl_SetObjResult ( interp, res );
+    } else {
+        Tcl_SetObjResult ( interp, Tcl_NewStringObj ( "", 0 ) );
+    }
+    return TCL_OK;
+}
+
+static int GtkFfi_MemoryKbObjCmd ( ClientData data, Tcl_Interp *interp, int objc, Tcl_Obj * const objv[] ) {
+    (void)data; (void)objv;
+    if ( objc != 1 ) { Tcl_WrongNumArgs ( interp, 1, objv, "" ); return TCL_ERROR; }
+    Tcl_SetObjResult ( interp, Tcl_NewWideIntObj ( ( Tcl_WideInt ) gcl_win_memory_kb() ) );
+    return TCL_OK;
+}
+#endif
+
+
+GCL_EXPORT int Gtk4tcl_Init ( Tcl_Interp *interp ) {
 	if ( Tcl_InitStubs ( interp, TCL_VERSION, 0 ) == NULL ) return TCL_ERROR;
 	GtkFfi_InitHandles();
 	Tcl_CreateObjCommand ( interp, "gtk_ffi::sizeof_wideint", GtkFfi_SizeOfWideIntObjCmd, NULL, NULL );
@@ -1208,6 +1346,11 @@ __attribute__((visibility("default"))) int Gtk4tcl_Init ( Tcl_Interp *interp ) {
 	Tcl_CreateObjCommand ( interp, "gtk_ffi::gvalue_info", GtkFfi_GValueInfoObjCmd, NULL, NULL );
 	Tcl_CreateObjCommand ( interp, "gtk_ffi::drop_read_value_async", GtkFfi_DropReadValueAsyncObjCmd, NULL, NULL );
 	Tcl_CreateObjCommand ( interp, "gtk_ffi::terminal_spawn", GtkFfi_TerminalSpawnObjCmd, NULL, NULL );
+#ifdef _WIN32
+	Tcl_CreateObjCommand ( interp, "gtk_ffi::win_move", GtkFfi_WinMoveObjCmd, NULL, NULL );
+	Tcl_CreateObjCommand ( interp, "gtk_ffi::win_cursor_pos", GtkFfi_WinCursorPosObjCmd, NULL, NULL );
+	Tcl_CreateObjCommand ( interp, "gtk_ffi::memory_kb", GtkFfi_MemoryKbObjCmd, NULL, NULL );
+#endif
 	Tcl_CreateTimerHandler ( 20, GlibTimerProc, NULL );
 	Tcl_PkgProvide ( interp, "Gtk4Tcl", "1.1.0" );
 	return TCL_OK;

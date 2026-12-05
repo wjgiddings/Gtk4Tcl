@@ -11,9 +11,7 @@
 
 namespace eval gcl {
     # --- Load OpenGL Libraries ---
-    foreach lib {libepoxy.so.0 libGL.so.1 libGL.so} {
-        if {![catch {gtk_ffi::dlopen $lib}]} { break }
-    }
+    gcl::load_native_lib epoxy
 
     # --- GL Constants ---
     namespace eval const {
@@ -95,7 +93,7 @@ namespace eval gcl {
     # Buffers
     proc glGenBuffers {n ptr} { gtk_ffi::call glGenBuffers void int $n pointer $ptr }
     proc glBindBuffer {target buffer} { gtk_ffi::call glBindBuffer void uint $target uint $buffer }
-    proc glBufferData {target size data usage} { gtk_ffi::call glBufferData void uint $target long $size pointer $data uint $usage }
+    proc glBufferData {target size data usage} { gtk_ffi::call glBufferData void uint $target ssize $size pointer $data uint $usage }
     
     # Vertex Attributes
     proc glEnableVertexAttribArray {index} { gtk_ffi::call glEnableVertexAttribArray void uint $index }

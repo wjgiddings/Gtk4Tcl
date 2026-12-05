@@ -1097,11 +1097,12 @@ namespace eval gcl {
             
             # Load the custom C gutter renderer plugin
             if {![info exists ::gcl::fold_engine::plugin_loaded]} {
-                set so_path [file join $::gcl::fold_engine::DIR libgclgutter.so]
+                set lib_name "libgclgutter[info sharedlibextension]"
+                set so_path [file join $::gcl::fold_engine::DIR $lib_name]
                 if {![catch {gtk_ffi::dlopen $so_path}]} {
                     set ::gcl::fold_engine::plugin_loaded 1
                 } else {
-                    puts "Warning: Could not load libgclgutter.so"
+                    puts "Warning: Could not load $lib_name"
                 }
             }
 

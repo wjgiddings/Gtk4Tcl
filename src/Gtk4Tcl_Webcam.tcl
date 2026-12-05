@@ -10,10 +10,12 @@
 
 namespace eval gcl {
 
-    # Force GStreamer v4l2src to use libv4l2 for transparent format conversion and MJPEG decoding
-    set ::env(GST_V4L2_USE_LIBV4L2) 1
-    # Force legacy GL renderer to prevent ngl renderer async buffer flipping flicker
-    set ::env(GSK_RENDERER) "gl"
+    if {$::tcl_platform(platform) ne "windows"} {
+        # Force GStreamer v4l2src to use libv4l2 for transparent format conversion and MJPEG decoding
+        set ::env(GST_V4L2_USE_LIBV4L2) 1
+        # Force legacy GL renderer to prevent ngl renderer async buffer flipping flicker
+        set ::env(GSK_RENDERER) "gl"
+    }
 
     # Default CSS applied once per session to style the webcam controls overlay chrome.
     variable _webcam_css_loaded 0
@@ -70,6 +72,9 @@ namespace eval gcl {
     # Constructor. Returns an instance command handle (e.g. wbc1).
     # -----------------------------------------------------------------------
     proc webcam {args} {
+        if {[gcl::is_windows]} {
+            error "gcl::webcam is not supported on Windows in v1 (GStreamer/v4l2src omitted)."
+        }
         variable _webcam_css_loaded
         variable _webcam_css
 

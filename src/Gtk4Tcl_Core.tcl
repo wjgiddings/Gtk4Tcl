@@ -165,6 +165,66 @@ namespace eval gcl {
     }
 
 
+    # --- Platform & Native Library Helpers ---
+    proc is_windows {} {
+        return [expr {$::tcl_platform(platform) eq "windows"}]
+    }
+
+    proc temp_dir {{subdir ""}} {
+        set base ""
+        if {[info exists ::env(TEMP)] && $::env(TEMP) ne ""} {
+            set base $::env(TEMP)
+        } elseif {[info exists ::env(TMP)] && $::env(TMP) ne ""} {
+            set base $::env(TMP)
+        } else {
+            set base "/tmp"
+        }
+        if {$subdir ne ""} {
+            set path [file join $base $subdir]
+            if {![file exists $path]} {
+                file mkdir $path
+            }
+            return $path
+        }
+        return $base
+    }
+
+    proc load_native_lib {logical_name} {
+        if {[is_windows]} {
+            set lib_map {
+                gtksourceview {libgtksourceview-5-0.dll}
+                epoxy         {libepoxy-0.dll}
+                spelling      {libspelling-1-2.dll libspelling-1-1.dll}
+                enchant       {libenchant-2.dll libenchant-2-2.dll}
+                rsvg          {librsvg-2-2.dll}
+                webkit        {}
+                gstreamer     {}
+                vte           {}
+            }
+        } else {
+            set lib_map {
+                gtksourceview {libgtksourceview-5.so.0 libgtksourceview-5.so}
+                epoxy         {libepoxy.so.0 libGL.so.1 libGL.so}
+                spelling      {libspelling-1.so.1 libspelling-1.so}
+                gtkspell3     {libgtkspell3-3.so.0 libgtkspell3-3.so}
+                enchant       {libenchant-2.so.2 libenchant-2.so}
+                rsvg          {librsvg-2.so.2 librsvg-2.so}
+                webkit        {libwebkitgtk-6.0.so.4 libwebkitgtk-6.0.so}
+                gstreamer     {libgstreamer-1.0.so.0}
+                vte           {libvte-2.91-gtk4.so.0 libvte-2.91-gtk4.so libvte-2.91.so.0}
+            }
+        }
+        if {![dict exists $lib_map $logical_name]} {
+            return 0
+        }
+        foreach cand [dict get $lib_map $logical_name] {
+            if {![catch {gtk_ffi::dlopen $cand}]} {
+                return 1
+            }
+        }
+        return 0
+    }
+
     # --- Ghost Dispatcher (On-demand loading) ---
     variable _gcl_dir [file normalize [file dirname [info script]]]
     variable _module_loaded
@@ -268,10 +328,11 @@ namespace eval gcl {
     }
 
     # Spellchecking Stubs
+    set _spell_module [expr {[is_windows] ? "Gtk4Tcl_Spelling.tcl" : "Gtk4Tcl_Spell.tcl"}]
     foreach cmd {
-        spell_init spell_check_word spell_suggest enable_spellchecking get_spell_lang
+        spell_init spell_check_word spell_suggest enable_spellchecking set_spell_underline get_spell_lang
     } {
-        proc $cmd {args} [subst -nocommands { return [gcl::_load_module spell Gtk4Tcl_Spell.tcl ::gcl::$cmd {*}\$args] }]
+        proc $cmd {args} [subst -nocommands { return [gcl::_load_module spell $_spell_module ::gcl::$cmd {*}\$args] }]
     }
 
     # Terminal Stubs
@@ -1040,8 +1101,8 @@ namespace eval gcl {
                     } elseif {$opt eq "-iconName" && $type eq "menuButton"} {
                         gtk_ffi::call gtk_menu_button_set_icon_name void pointer $ptr string $val
                     } elseif {$opt eq "-fileFilters" && $type eq "fileDialog"} {
-                        set filter_type [gtk_ffi::call gtk_file_filter_get_type ulong]
-                        set store [gtk_ffi::call g_list_store_new pointer ulong $filter_type]
+                        set filter_type [gtk_ffi::call gtk_file_filter_get_type gtype]
+                        set store [gtk_ffi::call g_list_store_new pointer gtype $filter_type]
                         foreach {filter_name patterns} $val {
                             set filter [gtk_ffi::call gtk_file_filter_new pointer]
                             gtk_ffi::call gtk_file_filter_set_name void pointer $filter string $filter_name
@@ -2897,19 +2958,17 @@ namespace eval gcl {
         gtk_ffi::call gtk_init void 
 
         # Try loading WebKitGTK for webView support
-        foreach lib {libwebkitgtk-6.0.so.4 libwebkitgtk-6.0.so} {
-            if {![catch {gtk_ffi::dlopen $lib}]} { break }
-        }
+        gcl::load_native_lib webkit
 
         # Load GtkSourceView
-        if {![catch {gtk_ffi::dlopen libgtksourceview-5.so.0}]} {
+        if {[gcl::load_native_lib gtksourceview]} {
             set lm [gtk_ffi::call gtk_source_language_manager_get_default pointer]
             set local_lang [file normalize [file join [file dirname [info script]] .. resources languages]]
             catch { gtk_ffi::call gtk_source_language_manager_append_search_path void pointer $lm string $local_lang }
         }
 
         # Load and init GStreamer for multimedia
-        if {![catch {gtk_ffi::dlopen libgstreamer-1.0.so.0}]} {
+        if {[gcl::load_native_lib gstreamer]} {
             gtk_ffi::call gst_init void pointer 0 pointer 0
         }
 
@@ -3057,6 +3116,12 @@ namespace eval gcl {
     proc x11_move {ptr x y} {
         set gdisplay [gtk_ffi::call gtk_widget_get_display pointer pointer $ptr]; set native [gtk_ffi::call gtk_widget_get_native pointer pointer $ptr]; if {$native == 0} { return }
         set surface [gtk_ffi::call gtk_native_get_surface pointer pointer $native]; if {$surface == 0} { return }
+        if {[is_windows]} {
+            if {[info commands ::gtk_ffi::win_move] ne ""} {
+                catch { gtk_ffi::win_move $surface $x $y }
+            }
+            return
+        }
         if {[catch {set xid [gtk_ffi::call gdk_x11_surface_get_xid ulong pointer $surface]}]} { return }
         if {$xid != 0} {
             set xdisplay [gtk_ffi::call XOpenDisplay pointer pointer 0]
@@ -4456,9 +4521,9 @@ namespace eval gcl {
         if {![gtk_ffi::is_valid_gobject $ptr]} { return 0 }
         set typename [gtk_ffi::call g_type_name_from_instance string pointer $ptr]
         if {$typename eq ""} { return 0 }
-        set type [gtk_ffi::call g_type_from_name long string $typename]
-        set win_type [gtk_ffi::call g_type_from_name long string "GtkWindow"]
-        return [gtk_ffi::call g_type_is_a bool long $type long $win_type]
+        set type [gtk_ffi::call g_type_from_name gtype string $typename]
+        set win_type [gtk_ffi::call g_type_from_name gtype string "GtkWindow"]
+        return [gtk_ffi::call g_type_is_a bool gtype $type gtype $win_type]
     }
     proc is_window_type {type} {
         return [expr {$type eq "window" || $type eq "aboutDialog" || $type eq "shortcutsWindow"}]

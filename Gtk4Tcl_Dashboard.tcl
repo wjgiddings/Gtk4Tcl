@@ -19,11 +19,12 @@
 
 
 # Set the auto_path so demos can find the local package
-set auto_path [linsert $auto_path 0 [file normalize [file join [file dirname [info script]]]]]
+set ::dashboard_root [file normalize [file dirname [info script]]]
+set auto_path [linsert $auto_path 0 $::dashboard_root]
 package require Gtk4Tcl
 
 gcl::init
-source [file join [file dirname [info script]] demos integration master_components.tcl]
+source [file join $::dashboard_root demos integration master_components.tcl]
 
 # --- Exit Guard & Process Cleanup ---
 rename ::exit ::gcl::real_exit
@@ -32,6 +33,14 @@ set ::gcl::exit_allowed 0
 set ::spawned_channels {}
 set ::spawned_pids {}
 
+proc _kill_pid {p} {
+    if {[gcl::is_windows]} {
+        catch { exec taskkill /F /T /PID $p }
+    } else {
+        catch { exec kill -9 $p }
+    }
+}
+
 proc cleanup_spawned_demos {} {
     global spawned_channels spawned_pids
     # 1. Close open pipeline channels and kill known PIDs
@@ -39,7 +48,7 @@ proc cleanup_spawned_demos {} {
         catch {
             set pids [pid $ch]
             foreach p $pids {
-                catch { exec kill -9 $p }
+                _kill_pid $p
             }
             close $ch
         }
@@ -47,12 +56,12 @@ proc cleanup_spawned_demos {} {
     set spawned_channels {}
 
     foreach p $spawned_pids {
-        catch { exec kill -9 $p }
+        _kill_pid $p
     }
     set spawned_pids {}
 
     # 2. Cleanup temp PID files from disk
-    set glob_pids [glob -nocomplain "/tmp/gtk4tcl_dashboard_*_pids"]
+    set glob_pids [glob -nocomplain [file join [gcl::temp_dir] "gtk4tcl_dashboard_*_pids"]]
     foreach f $glob_pids {
         catch {
             set fp [open $f r]
@@ -62,33 +71,37 @@ proc cleanup_spawned_demos {} {
             foreach p $file_pids {
                 set p [string trim $p]
                 if {$p ne "" && [string is integer -strict $p]} {
-                    catch { exec kill -9 $p }
+                    _kill_pid $p
                 }
             }
         }
     }
 
-    # 3. Comprehensive process pattern cleanup fallback
-    catch { exec pkill -9 -f "tclsh .*demos" }
-    catch { exec pkill -9 -f "tclsh .*card_demo" }
-    catch { exec pkill -9 -f "tclsh .*master_components" }
-    catch { exec pkill -9 -f "tclsh .*_demo.tcl" }
+    # 3. Comprehensive process pattern cleanup fallback (Unix only)
+    if {![gcl::is_windows]} {
+        catch { exec pkill -9 -f "tclsh .*demos" }
+        catch { exec pkill -9 -f "tclsh .*card_demo" }
+        catch { exec pkill -9 -f "tclsh .*master_components" }
+        catch { exec pkill -9 -f "tclsh .*_demo.tcl" }
+    }
 }
 gcl::on_shutdown cleanup_spawned_demos
 
 # Function to launch a demo in a fully isolated background process
 proc launch_demo {rel_path args} {
     global db_win spawned_channels spawned_pids
-    set full_path [file normalize [file join [pwd] "demos" $rel_path]]
+    set full_path [file normalize [file join $::dashboard_root "demos" $rel_path]]
     puts "Launching $full_path..."
     
     if {[catch {
         set old_libpath ""
         if {[info exists ::env(TCLLIBPATH)]} { set old_libpath $::env(TCLLIBPATH) }
-        set ::env(TCLLIBPATH) [file normalize [pwd]]
+        set ::env(TCLLIBPATH) $::dashboard_root
         
         # Open pipe in non-blocking mode to keep channel handle for cleanup
-        set pipe [open "|tclsh [list $full_path]" r]
+        set exe [info nameofexecutable]
+        if {$exe eq ""} { set exe "tclsh" }
+        set pipe [open "|[list $exe $full_path]" r]
         fconfigure $pipe -blocking 0
         lappend spawned_channels $pipe
         
@@ -185,7 +198,7 @@ $db_vbox add $header -fill 1 -expand 0
 
 # 1. Left Section (Logo)
 set left_box [gcl::box -orientation horizontal -spacing 15 -halign start]
-set logo [gcl::image -file "demos/assets/dashboard_logo_original_cropped.png" -pixelSize 64]
+set logo [gcl::image -file [file join $::dashboard_root demos assets dashboard_logo_original_cropped.png] -pixelSize 64]
 $left_box add $logo
 $header add $left_box -side start
 
@@ -303,7 +316,7 @@ proc filter_demo_match {subdir fname filter} {
 # Helper to add filtered cards to a grid
 proc add_filtered_demo_cards {subdir grid_target var_name filter} {
     upvar $var_name cards
-    set files [lsort [glob -nocomplain demos/$subdir/*.tcl]]
+    set files [lsort [glob -nocomplain [file join $::dashboard_root demos $subdir *.tcl]]]
     set row 0
     set col 0
     set max_cols 4
@@ -496,7 +509,7 @@ proc source_safely {fpath parent_win} {
 
 proc show_source {rel_path args} {
     global db_win
-    set fpath [file normalize [file join [pwd] "demos" $rel_path]]
+    set fpath [file normalize [file join $::dashboard_root "demos" $rel_path]]
     set swin [gcl::window -title "Source: [file tail $rel_path]" -width 800 -height 600 -transient $db_win -destroyWithParent 1]
     
     set hb [gcl::headerBar]
@@ -514,7 +527,7 @@ proc show_source {rel_path args} {
 }
 
 proc export_demo_ui {rel_path args} {
-    set fpath [file join "demos" $rel_path]
+    set fpath [file join $::dashboard_root "demos" $rel_path]
     set before_windows [gcl::widgets window]
     if {[catch {source_safely $fpath ""} err]} {
         puts "Error for export: $err"
@@ -565,7 +578,7 @@ set demo_cards {}
 # Helper to add cards
 proc add_demo_cards {subdir grid_target var_name} {
     upvar $var_name cards
-    set files [lsort [glob -nocomplain demos/$subdir/*.tcl]]
+    set files [lsort [glob -nocomplain [file join $::dashboard_root demos $subdir *.tcl]]]
     set row 0
     set col 0
     set max_cols 4

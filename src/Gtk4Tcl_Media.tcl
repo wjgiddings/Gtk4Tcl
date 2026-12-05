@@ -12,6 +12,9 @@ puts "LOADING MEDIA MODULE FROM: [info script]"
 namespace eval gcl {
     # --- Video Widget Constructor ---
     proc video {args} { 
+        if {[gcl::is_windows]} {
+            error "gcl::video is not supported on Windows in v1 (GStreamer omitted)."
+        }
         set ptr [gtk_ffi::call gtk_video_new pointer]
         set cmd [gcl::new_id vid]
         gcl::create_widget_command $cmd $ptr video
@@ -22,6 +25,9 @@ namespace eval gcl {
     # --- Audio Widget Constructor ---
     # In GTK4, audio is often handled by GtkVideo without a display
     proc audio {args} { 
+        if {[gcl::is_windows]} {
+            error "gcl::audio is not supported on Windows in v1 (GStreamer omitted)."
+        }
         set ptr [gtk_ffi::call gtk_video_new pointer]
         set cmd [gcl::new_id aud]
         gcl::create_widget_command $cmd $ptr audio

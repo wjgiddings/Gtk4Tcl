@@ -16,14 +16,17 @@ namespace eval gcl {
 
     # --- WebView Widget Constructor ---
     proc webView {args} { 
+        if {[gcl::is_windows]} {
+            error "gcl::webView is not supported on Windows (WebKitGTK 6.0 unavailable)."
+        }
         # Create user content manager explicitly at construction time
         set manager [gtk_ffi::call webkit_user_content_manager_new pointer]
         
         # Get WebView GType
-        set type_id [gtk_ffi::call webkit_web_view_get_type long]
+        set type_id [gtk_ffi::call webkit_web_view_get_type gtype]
         
         # Instantiate webview with user-content-manager property using g_object_new
-        set ptr [gtk_ffi::call g_object_new pointer long $type_id string "user-content-manager" pointer $manager pointer 0]
+        set ptr [gtk_ffi::call g_object_new pointer gtype $type_id string "user-content-manager" pointer $manager pointer 0]
         
         set cmd [gcl::new_id web]
         gcl::create_widget_command $cmd $ptr webView
@@ -94,7 +97,7 @@ namespace eval gcl {
 
     ## @brief Evaluates JavaScript code in the context of the WebView (fire-and-forget, Bug 1 Fix).
     proc evaluate_javascript {ptr js} {
-        if {[catch {gtk_ffi::call webkit_web_view_evaluate_javascript void pointer $ptr string $js long -1 pointer 0 pointer 0 pointer 0 pointer 0 pointer 0} err]} {
+        if {[catch {gtk_ffi::call webkit_web_view_evaluate_javascript void pointer $ptr string $js ssize -1 pointer 0 pointer 0 pointer 0 pointer 0 pointer 0} err]} {
              catch {gtk_ffi::call webkit_web_view_run_javascript void pointer $ptr string $js pointer 0 pointer 0 pointer 0}
         }
     }
@@ -130,7 +133,7 @@ namespace eval gcl {
             }
             set cb [gtk_ffi::get_async_cb]
             set data [gtk_ffi::new_async_data [list ::gcl::_eval_with_result_cb $callback]]
-            gtk_ffi::call webkit_web_view_evaluate_javascript void pointer $ptr string $js long -1 pointer 0 pointer 0 pointer 0 pointer $cb pointer $data
+            gtk_ffi::call webkit_web_view_evaluate_javascript void pointer $ptr string $js ssize -1 pointer 0 pointer 0 pointer 0 pointer $cb pointer $data
             return ""
         } else {
             # Synchronous evaluation
@@ -154,7 +157,7 @@ namespace eval gcl {
 
             set cb [gtk_ffi::get_async_cb]
             set data [gtk_ffi::new_async_data $sync_cb]
-            gtk_ffi::call webkit_web_view_evaluate_javascript void pointer $ptr string $js long -1 pointer 0 pointer 0 pointer 0 pointer $cb pointer $data
+            gtk_ffi::call webkit_web_view_evaluate_javascript void pointer $ptr string $js ssize -1 pointer 0 pointer 0 pointer 0 pointer $cb pointer $data
 
             while {![set ${var_name}_done]} {
                 gtk_ffi::call g_main_context_iteration bool pointer 0 bool 1
@@ -225,7 +228,7 @@ namespace eval gcl {
     ## @brief Completes a WebKitURISchemeRequest with mime-type and data payload.
     proc uri_scheme_request_finish {req mime_type data} {
         set len [string length [encoding convertto utf-8 $data]]
-        set gbytes [gtk_ffi::call g_bytes_new pointer string $data long $len]
+        set gbytes [gtk_ffi::call g_bytes_new pointer string $data size $len]
         set stream [gtk_ffi::call g_memory_input_stream_new_from_bytes pointer pointer $gbytes]
         gtk_ffi::call webkit_uri_scheme_request_finish void pointer $req pointer $stream int64 $len string $mime_type
         gtk_ffi::call g_object_unref void pointer $stream

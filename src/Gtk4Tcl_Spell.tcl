@@ -17,20 +17,10 @@ namespace eval gcl {
     array set spelling_checkers {}
 
     # --- Load libgtkspell3-3 ---
-    foreach lib {libgtkspell3-3.so.0 libgtkspell3-3.so} {
-        if {![catch {gtk_ffi::dlopen $lib}]} { 
-            set spelling_lib_loaded 1
-            break 
-        }
-    }
+    set spelling_lib_loaded [gcl::load_native_lib gtkspell3]
     
     # --- Load libenchant-2 ---
-    foreach lib {libenchant-2.so.2 libenchant-2.so} {
-        if {![catch {gtk_ffi::dlopen $lib}]} { 
-            set enchant_lib_loaded 1
-            break 
-        }
-    }
+    set enchant_lib_loaded [gcl::load_native_lib enchant]
 
     if {!$spelling_lib_loaded || !$enchant_lib_loaded} { 
         puts "WARNING: Could not find libgtkspell3-3 or libenchant-2." 

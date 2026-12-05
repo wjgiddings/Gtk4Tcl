@@ -11,6 +11,9 @@
 namespace eval gcl {
     # --- Terminal Widget Constructor ---
     proc terminal {args} { 
+        if {[gcl::is_windows]} {
+            error "gcl::terminal is not supported on Windows (VTE requires Unix PTYs)."
+        }
         # Ensure VTE library is loaded
         _ensure_vte_loaded
         

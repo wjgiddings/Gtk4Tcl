@@ -285,7 +285,13 @@ namespace eval master_demo {
         $top add $cmd_box
         $page add $top
 
-        set term [gcl::terminal -font "Monospace 12" -scrollback 10000 -inputEnabled 1 -hexpand 1 -vexpand 1]
+        if {[catch {
+            set term [gcl::terminal -font "Monospace 12" -scrollback 10000 -inputEnabled 1 -hexpand 1 -vexpand 1]
+        } err]} {
+            set terminal_widget ""
+            $page add [gcl::label -text "Integrated VTE Terminal is not supported on Windows in v1." -halign center -valign center -hexpand 1 -vexpand 1] -expand 1 -fill 1
+            return $page
+        }
         set terminal_widget $term
         $page add $term -expand 1 -fill 1
 

@@ -5,6 +5,12 @@
 #include <string.h>
 #include <math.h>
 
+#ifdef _WIN32
+#  define GCL_EXPORT __declspec(dllexport)
+#else
+#  define GCL_EXPORT __attribute__((visibility("default")))
+#endif
+
 /* --- 1. Deskew / Hough Transform Implementation --- */
 
 typedef struct {
@@ -140,7 +146,7 @@ static double Deskew_GetSkewAngle(Deskew *d) {
     return sum / count;
 }
 
-__attribute__((visibility("default")))
+GCL_EXPORT
 double get_skew_angle(char *pixels, int width, int height, int stride, int channels) {
     Deskew d;
     Deskew_Init(&d, pixels, width, height, stride, channels);
@@ -151,7 +157,7 @@ double get_skew_angle(char *pixels, int width, int height, int stride, int chann
 
 /* --- 2. Optimized Image Filters --- */
 
-__attribute__((visibility("default")))
+GCL_EXPORT
 void gcl_filter_invert(char *pixels, int width, int height, int stride, int channels) {
     for (int y = 0; y < height; y++) {
         unsigned char *row = (unsigned char *)(pixels + y * stride);
@@ -164,7 +170,7 @@ void gcl_filter_invert(char *pixels, int width, int height, int stride, int chan
     }
 }
 
-__attribute__((visibility("default")))
+GCL_EXPORT
 void gcl_filter_grayscale(char *pixels, int width, int height, int stride, int channels) {
     for (int y = 0; y < height; y++) {
         unsigned char *row = (unsigned char *)(pixels + y * stride);
@@ -178,7 +184,7 @@ void gcl_filter_grayscale(char *pixels, int width, int height, int stride, int c
     }
 }
 
-__attribute__((visibility("default")))
+GCL_EXPORT
 void gcl_filter_brightness(char *pixels, int width, int height, int stride, int channels, double val) {
     int offset = (int)val;
     for (int y = 0; y < height; y++) {
@@ -193,7 +199,7 @@ void gcl_filter_brightness(char *pixels, int width, int height, int stride, int 
     }
 }
 
-__attribute__((visibility("default")))
+GCL_EXPORT
 void gcl_filter_contrast(char *pixels, int width, int height, int stride, int channels, double val) {
     if (val > 1.0) val = 1.0;
     if (val < -1.0) val = -1.0;
@@ -236,7 +242,7 @@ void gcl_filter_contrast(char *pixels, int width, int height, int stride, int ch
     }
 }
 
-__attribute__((visibility("default")))
+GCL_EXPORT
 void gcl_filter_gamma(char *pixels, int width, int height, int stride, int channels, double val) {
     unsigned char lut[256];
     double exponent = 1.0 / val;
@@ -254,7 +260,7 @@ void gcl_filter_gamma(char *pixels, int width, int height, int stride, int chann
     }
 }
 
-__attribute__((visibility("default")))
+GCL_EXPORT
 void gcl_filter_posterize(char *pixels, int width, int height, int stride, int channels, int steps) {
     if (steps < 2) steps = 2;
     if (steps > 85) steps = 85;
@@ -289,7 +295,7 @@ void gcl_filter_posterize(char *pixels, int width, int height, int stride, int c
     }
 }
 
-__attribute__((visibility("default")))
+GCL_EXPORT
 void gcl_filter_colorize(char *pixels, int width, int height, int stride, int channels, double r_offset, double g_offset, double b_offset) {
     for (int y = 0; y < height; y++) {
         unsigned char *row = (unsigned char *)(pixels + y * stride);
@@ -305,7 +311,7 @@ void gcl_filter_colorize(char *pixels, int width, int height, int stride, int ch
     }
 }
 
-__attribute__((visibility("default")))
+GCL_EXPORT
 void gcl_filter_saturation(char *pixels, int width, int height, int stride, int channels, double val) {
     for (int y = 0; y < height; y++) {
         unsigned char *row = (unsigned char *)(pixels + y * stride);
@@ -320,7 +326,7 @@ void gcl_filter_saturation(char *pixels, int width, int height, int stride, int 
     }
 }
 
-__attribute__((visibility("default")))
+GCL_EXPORT
 void gcl_filter_emboss(char *pixels, int width, int height, int stride, int channels, double dx_val, double dy_val) {
     int dx = (int)dx_val;
     int dy = (int)dy_val;
@@ -368,7 +374,7 @@ void gcl_filter_emboss(char *pixels, int width, int height, int stride, int chan
     free(temp);
 }
 
-__attribute__((visibility("default")))
+GCL_EXPORT
 void gcl_filter_pixelate(char *pixels, int width, int height, int stride, int channels, double dx_val, double dy_val) {
     int dx = (int)dx_val;
     int dy = (int)dy_val;
@@ -398,7 +404,7 @@ void gcl_filter_pixelate(char *pixels, int width, int height, int stride, int ch
     }
 }
 
-__attribute__((visibility("default")))
+GCL_EXPORT
 void gcl_filter_convolve3x3(char *pixels, int width, int height, int stride, int channels, float *kernel, float divisor, float offset) {
     unsigned char *temp = (unsigned char *) malloc(height * stride);
     if (!temp) return;
@@ -426,7 +432,7 @@ void gcl_filter_convolve3x3(char *pixels, int width, int height, int stride, int
     free(temp);
 }
 
-__attribute__((visibility("default")))
+GCL_EXPORT
 void gcl_filter_sepia(char *pixels, int width, int height, int stride, int channels) {
     for (int y = 0; y < height; y++) {
         unsigned char *row = (unsigned char *)(pixels + y * stride);
@@ -442,7 +448,7 @@ void gcl_filter_sepia(char *pixels, int width, int height, int stride, int chann
     }
 }
 
-__attribute__((visibility("default")))
+GCL_EXPORT
 void gcl_filter_vignette(char *pixels, int width, int height, int stride, int channels, double radius, double intensity) {
     double cx = width / 2.0;
     double cy = height / 2.0;
@@ -465,7 +471,7 @@ void gcl_filter_vignette(char *pixels, int width, int height, int stride, int ch
     }
 }
 
-__attribute__((visibility("default")))
+GCL_EXPORT
 void gcl_filter_threshold(char *pixels, int width, int height, int stride, int channels, double val) {
     int threshold = (int)val;
     for (int y = 0; y < height; y++) {
@@ -481,7 +487,7 @@ void gcl_filter_threshold(char *pixels, int width, int height, int stride, int c
     }
 }
 
-__attribute__((visibility("default")))
+GCL_EXPORT
 void gcl_filter_sobel(char *pixels, int width, int height, int stride, int channels) {
     unsigned char *temp = (unsigned char *) malloc(height * stride);
     if (!temp) return;
@@ -525,7 +531,7 @@ void gcl_filter_sobel(char *pixels, int width, int height, int stride, int chann
     free(temp);
 }
 
-__attribute__((visibility("default")))
+GCL_EXPORT
 void gcl_filter_blend(char *dest_pixels, int w, int h, int dest_stride, int dest_channels,
                       char *src_pixels, int src_stride, int src_channels,
                       double alpha,
@@ -556,7 +562,7 @@ void gcl_filter_blend(char *dest_pixels, int w, int h, int dest_stride, int dest
     }
 }
 
-__attribute__((visibility("default")))
+GCL_EXPORT
 void gcl_draw_histogram(char *src_pixels, int w, int h, int stride, int channels,
                          char *dest_pixels, int dest_w, int dest_h, int dest_stride, int dest_channels) {
     unsigned int r_hist[256] = {0};
@@ -622,7 +628,7 @@ void gcl_draw_histogram(char *src_pixels, int w, int h, int stride, int channels
     }
 }
 
-__attribute__((visibility("default")))
+GCL_EXPORT
 void gcl_filter_enhance(char *pixels, int w, int h, int stride, int channels) {
     unsigned char min_r = 255, max_r = 0;
     unsigned char min_g = 255, max_g = 0;

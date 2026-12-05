@@ -17,6 +17,12 @@
 #include <gtk/gtk.h>
 #include <gtksourceview/gtksource.h>
 
+#ifdef _WIN32
+#  define GCL_EXPORT __declspec(dllexport)
+#else
+#  define GCL_EXPORT __attribute__((visibility("default")))
+#endif
+
 #define GCL_TYPE_GUTTER_RENDERER (gcl_gutter_renderer_get_type())
 G_DECLARE_FINAL_TYPE(GclGutterRenderer, gcl_gutter_renderer, GCL, GUTTER_RENDERER, GtkSourceGutterRendererText)
 
@@ -66,7 +72,7 @@ static void gcl_gutter_renderer_init(GclGutterRenderer *self) {
     gtk_widget_set_size_request(GTK_WIDGET(self), 36, -1);
 }
 
-GtkSourceGutterRenderer* gcl_gutter_renderer_new(void) {
+GCL_EXPORT GtkSourceGutterRenderer* gcl_gutter_renderer_new(void) {
     return g_object_new(GCL_TYPE_GUTTER_RENDERER, NULL);
 }
 
@@ -172,7 +178,7 @@ static void gcl_marks_gutter_renderer_init(GclMarksGutterRenderer *self) {
     gtk_widget_set_size_request(GTK_WIDGET(self), 24, -1);
 }
 
-GtkSourceGutterRenderer* gcl_marks_gutter_renderer_new(void) {
+GCL_EXPORT GtkSourceGutterRenderer* gcl_marks_gutter_renderer_new(void) {
     return g_object_new(GCL_TYPE_MARKS_GUTTER_RENDERER, NULL);
 }
 
@@ -246,7 +252,7 @@ static void gcl_fold_gutter_renderer_init(GclFoldGutterRenderer *self) {
     gtk_widget_set_size_request(GTK_WIDGET(self), 24, -1);
 }
 
-GtkSourceGutterRenderer* gcl_fold_gutter_renderer_new(void) {
+GCL_EXPORT GtkSourceGutterRenderer* gcl_fold_gutter_renderer_new(void) {
     return g_object_new(GCL_TYPE_FOLD_GUTTER_RENDERER, NULL);
 }
 

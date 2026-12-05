@@ -1,0 +1,50 @@
+# Windows MSYS2 UCRT64 Makefile for Gtk4Tcl (isolated inside win32/)
+PACKAGE_NAME = Gtk4Tcl
+VERSION = 1.2.4
+
+CC = gcc
+PKG_PKGS = gtk4 libffi tcl libspelling-1 gtksourceview-5 epoxy
+CFLAGS = -O2 -Wall -DUSE_TCL_STUBS $(shell pkg-config --cflags $(PKG_PKGS))
+
+TCL_STUB_SPEC := $(shell if [ -f /ucrt64/lib/tclConfig.sh ]; then . /ucrt64/lib/tclConfig.sh && echo "$$TCL_STUB_LIB_SPEC"; fi)
+ifeq ($(strip $(TCL_STUB_SPEC)),)
+TCL_STUB_SPEC = -ltclstub86
+endif
+
+LIBS = $(TCL_STUB_SPEC) $(shell pkg-config --libs gtk4 libffi libspelling-1 gtksourceview-5 epoxy) -luser32 -lpsapi -lm
+
+SRC_DIR = src
+WIN_DIR = win32
+
+TARGET = $(SRC_DIR)/gtk4tcl.dll
+GUTTER_TARGET = $(SRC_DIR)/libgclgutter.dll
+GUI_HOST = $(WIN_DIR)/gtk4tcl-gui.exe
+LAUNCHER = $(WIN_DIR)/Gtk4Tcl.exe
+
+OBJS = $(SRC_DIR)/tcl_gtk_ffi.o $(SRC_DIR)/gtk4tcl_pixbuf_helper.o $(SRC_DIR)/gtk-table.o $(WIN_DIR)/platform_win.o
+
+all: $(TARGET) $(GUTTER_TARGET) $(GUI_HOST) $(LAUNCHER)
+
+$(TARGET): $(OBJS)
+	$(CC) -shared -o $@ $^ $(LIBS)
+
+$(GUTTER_TARGET): $(SRC_DIR)/gutter.c
+	$(CC) -shared -O2 -Wall -o $@ $< $(shell pkg-config --cflags --libs gtk4 gtksourceview-5)
+
+$(WIN_DIR)/platform_win.o: $(WIN_DIR)/platform_win.c $(WIN_DIR)/platform_win.h
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(SRC_DIR)/%.o: $(SRC_DIR)/%.c
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(GUI_HOST): $(WIN_DIR)/gui_host.c
+	$(CC) -mwindows -municode -O2 -Wall -o $@ $< $(shell pkg-config --cflags --libs tcl) -lshell32 -luser32
+
+$(LAUNCHER): $(WIN_DIR)/launcher.c
+	$(CC) -mwindows -municode -O2 -Wall -o $@ $< -lshell32 -luser32
+
+clean:
+	rm -f $(OBJS) $(TARGET) $(GUTTER_TARGET) $(GUI_HOST) $(LAUNCHER)
+	rm -rf $(WIN_DIR)/dist
+
+.PHONY: all clean

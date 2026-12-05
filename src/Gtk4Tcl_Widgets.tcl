@@ -1627,9 +1627,7 @@ namespace eval gcl {
     proc text {args} { if {[llength $args] > 0 && ![string match "-*" [lindex $args 0]]} { return [introspect text {*}$args] }; set ptr [gtk_ffi::call gtk_text_view_new pointer]; set buf [gtk_ffi::call gtk_text_view_get_buffer pointer pointer $ptr]; gtk_ffi::call gtk_text_buffer_set_enable_undo void pointer $buf bool 1; gcl::_setup_text_buffer_undo $buf; set cmd [new_id txt]; create_widget_command $cmd $ptr text; $cmd configure {*}$args; return $cmd }
     proc sourceView {args} { 
         if {[llength $args] > 0 && ![string match "-*" [lindex $args 0]]} { return [introspect sourceView {*}$args] }
-        set loaded 0
-        if {![catch {gtk_ffi::dlopen libgtksourceview-5.so.0}]} { set loaded 1 }
-        if {!$loaded && ![catch {gtk_ffi::dlopen libgtksourceview-5.so}]} { set loaded 1 }
+        set loaded [gcl::load_native_lib gtksourceview]
         if {!$loaded} { return [text {*}$args] }
         catch {gtk_ffi::call gtk_source_init void}
         gcl::_load_module source Gtk4Tcl_Source.tcl ""
@@ -1644,9 +1642,7 @@ namespace eval gcl {
     }
     proc sourceMap {args} { 
         if {[llength $args] > 0 && ![string match "-*" [lindex $args 0]]} { return [introspect sourceMap {*}$args] }
-        set loaded 0
-        if {![catch {gtk_ffi::dlopen libgtksourceview-5.so.0}]} { set loaded 1 }
-        if {!$loaded && ![catch {gtk_ffi::dlopen libgtksourceview-5.so}]} { set loaded 1 }
+        set loaded [gcl::load_native_lib gtksourceview]
         if {!$loaded} { return [text {*}$args] }
         catch {gtk_ffi::call gtk_source_init void}
         gcl::_load_module source Gtk4Tcl_Source.tcl ""
@@ -1843,10 +1839,10 @@ namespace eval gcl {
     proc centerBox {args} { if {[llength $args] > 0 && ![string match "-*" [lindex $args 0]]} { return [introspect centerBox {*}$args] }; set ptr [gtk_ffi::call gtk_center_box_new pointer]; set cmd [new_id cbx]; create_widget_command $cmd $ptr centerBox; $cmd configure {*}$args; return $cmd }
     proc dropDown {args} { if {[llength $args] > 0 && ![string match "-*" [lindex $args 0]]} { return [introspect dropDown {*}$args] }; set ptr [gtk_ffi::call gtk_drop_down_new pointer pointer 0 pointer 0]; set cmd [new_id drp]; create_widget_command $cmd $ptr dropDown; $cmd configure {*}$args; return $cmd }
     proc emojiChooser {args} { if {[llength $args] > 0 && ![string match "-*" [lindex $args 0]]} { return [introspect emojiChooser {*}$args] }; set ptr [gtk_ffi::call gtk_emoji_chooser_new pointer]; set cmd [new_id emo]; create_widget_command $cmd $ptr emojiChooser; $cmd configure {*}$args; return $cmd }
-    proc shortcutsWindow {args} { if {[llength $args] > 0 && ![string match "-*" [lindex $args 0]]} { return [introspect shortcutsWindow {*}$args] }; set gtype [gtk_ffi::call gtk_shortcuts_window_get_type long]; set ptr [gtk_ffi::call g_object_new pointer long $gtype pointer 0]; set cmd [new_id swin]; create_widget_command $cmd $ptr shortcutsWindow; $cmd configure {*}$args; return $cmd }
-    proc shortcutsSection {args} { if {[llength $args] > 0 && ![string match "-*" [lindex $args 0]]} { return [introspect shortcutsSection {*}$args] }; set gtype [gtk_ffi::call gtk_shortcuts_section_get_type long]; set ptr [gtk_ffi::call g_object_new pointer long $gtype pointer 0]; set cmd [new_id ssct]; create_widget_command $cmd $ptr shortcutsSection; $cmd configure {*}$args; return $cmd }
-    proc shortcutsGroup {args} { if {[llength $args] > 0 && ![string match "-*" [lindex $args 0]]} { return [introspect shortcutsGroup {*}$args] }; set gtype [gtk_ffi::call gtk_shortcuts_group_get_type long]; set ptr [gtk_ffi::call g_object_new pointer long $gtype pointer 0]; set cmd [new_id sgrp]; create_widget_command $cmd $ptr shortcutsGroup; $cmd configure {*}$args; return $cmd }
-    proc shortcutsShortcut {args} { if {[llength $args] > 0 && ![string match "-*" [lindex $args 0]]} { return [introspect shortcutsShortcut {*}$args] }; set gtype [gtk_ffi::call gtk_shortcuts_shortcut_get_type long]; set ptr [gtk_ffi::call g_object_new pointer long $gtype pointer 0]; set cmd [new_id shrt]; create_widget_command $cmd $ptr shortcutsShortcut; $cmd configure {*}$args; return $cmd }
+    proc shortcutsWindow {args} { if {[llength $args] > 0 && ![string match "-*" [lindex $args 0]]} { return [introspect shortcutsWindow {*}$args] }; set gtype [gtk_ffi::call gtk_shortcuts_window_get_type gtype]; set ptr [gtk_ffi::call g_object_new pointer gtype $gtype pointer 0]; set cmd [new_id swin]; create_widget_command $cmd $ptr shortcutsWindow; $cmd configure {*}$args; return $cmd }
+    proc shortcutsSection {args} { if {[llength $args] > 0 && ![string match "-*" [lindex $args 0]]} { return [introspect shortcutsSection {*}$args] }; set gtype [gtk_ffi::call gtk_shortcuts_section_get_type gtype]; set ptr [gtk_ffi::call g_object_new pointer gtype $gtype pointer 0]; set cmd [new_id ssct]; create_widget_command $cmd $ptr shortcutsSection; $cmd configure {*}$args; return $cmd }
+    proc shortcutsGroup {args} { if {[llength $args] > 0 && ![string match "-*" [lindex $args 0]]} { return [introspect shortcutsGroup {*}$args] }; set gtype [gtk_ffi::call gtk_shortcuts_group_get_type gtype]; set ptr [gtk_ffi::call g_object_new pointer gtype $gtype pointer 0]; set cmd [new_id sgrp]; create_widget_command $cmd $ptr shortcutsGroup; $cmd configure {*}$args; return $cmd }
+    proc shortcutsShortcut {args} { if {[llength $args] > 0 && ![string match "-*" [lindex $args 0]]} { return [introspect shortcutsShortcut {*}$args] }; set gtype [gtk_ffi::call gtk_shortcuts_shortcut_get_type gtype]; set ptr [gtk_ffi::call g_object_new pointer gtype $gtype pointer 0]; set cmd [new_id shrt]; create_widget_command $cmd $ptr shortcutsShortcut; $cmd configure {*}$args; return $cmd }
     proc editableLabel {args} { if {[llength $args] > 0 && ![string match "-*" [lindex $args 0]]} { return [introspect editableLabel {*}$args] }; set ptr [gtk_ffi::call gtk_editable_label_new pointer string ""]; set cmd [new_id elbl]; create_widget_command $cmd $ptr editableLabel; $cmd configure {*}$args; return $cmd }
     proc fixed {args} { if {[llength $args] > 0 && ![string match "-*" [lindex $args 0]]} { return [introspect fixed {*}$args] }; set ptr [gtk_ffi::call gtk_fixed_new pointer]; set cmd [new_id fxd]; create_widget_command $cmd $ptr fixed; $cmd configure {*}$args; return $cmd }
     proc stackSidebar {args} { if {[llength $args] > 0 && ![string match "-*" [lindex $args 0]]} { return [introspect stackSidebar {*}$args] }; set ptr [gtk_ffi::call gtk_stack_sidebar_new pointer]; set cmd [new_id ssb]; create_widget_command $cmd $ptr stackSidebar; $cmd configure {*}$args; return $cmd }
@@ -1922,7 +1918,7 @@ namespace eval gcl {
         if {$type == 0 && $formats != 0} {
             set type [gtk_ffi::gtype string]
         }
-        set ptr [gtk_ffi::call gtk_drop_target_new pointer long $type int $actions]
+        set ptr [gtk_ffi::call gtk_drop_target_new pointer gtype $type int $actions]
         set cmd [new_id dpt]; create_widget_command $cmd $ptr dropTarget
         $cmd configure {*}$filtered
         return $cmd 
@@ -2122,8 +2118,8 @@ namespace eval gcl {
         if {[info exists ::gcl::window_notebook_drop_target($win_ptr)]} {
             return
         }
-        set page_gtype [gtk_ffi::call gtk_notebook_page_get_type long]
-        set dt [gtk_ffi::call gtk_drop_target_new pointer long $page_gtype int 2]
+        set page_gtype [gtk_ffi::call gtk_notebook_page_get_type gtype]
+        set dt [gtk_ffi::call gtk_drop_target_new pointer gtype $page_gtype int 2]
         gtk_ffi::call gtk_widget_add_controller void pointer $win_ptr pointer $dt
         gtk_ffi::signal_connect $dt "drop" {gvalue double double} [list ::gcl::_window_notebook_drop_cb $win_ptr] bool
         set ::gcl::window_notebook_drop_target($win_ptr) $dt
@@ -2238,6 +2234,12 @@ namespace eval gcl {
     }
 
     proc _x11_get_cursor_position {win_ptr} {
+        if {[gcl::is_windows]} {
+            if {[info commands ::gtk_ffi::win_cursor_pos] ne ""} {
+                return [gtk_ffi::win_cursor_pos]
+            }
+            return ""
+        }
         set native [gtk_ffi::call gtk_widget_get_native pointer pointer $win_ptr]
         if {$native == 0} { return "" }
         set surface [gtk_ffi::call gtk_native_get_surface pointer pointer $native]

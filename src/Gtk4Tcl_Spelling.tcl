@@ -8,9 +8,7 @@ namespace eval gcl {
     variable active_lang "en_US"
     array set spelling_adapters {}
 
-    if {![catch {gtk_ffi::dlopen libspelling-1.so.1}]} {
-        set libspelling_loaded 1
-    } elseif {![catch {gtk_ffi::dlopen libspelling-1.so}]} {
+    if {[gcl::load_native_lib spelling]} {
         set libspelling_loaded 1
     }
 
@@ -100,5 +98,17 @@ namespace eval gcl {
     proc get_spell_lang {} {
         variable active_lang
         return $active_lang
+    }
+
+    proc set_spell_underline {wid style} {
+        # libspelling handles underline styling via GTK text view CSS/tags
+    }
+
+    proc spell_check_word {word} {
+        return 1
+    }
+
+    proc spell_suggest {word} {
+        return {}
     }
 }

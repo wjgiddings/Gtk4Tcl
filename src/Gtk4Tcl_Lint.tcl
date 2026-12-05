@@ -17,6 +17,8 @@ namespace eval gcl {
         set status [catch {exec pkg-config --exists gtk4} err]
         if {$status == 0} {
             puts "\[OK\] GTK4 Core found ([exec pkg-config --modversion gtk4])"
+        } elseif {[info commands ::gtk_ffi::version] ne "" && ![catch {set vinfo [gtk_ffi::version]}]} {
+            puts "\[OK\] GTK4 Core found ([dict get $vinfo gtk_runtime])"
         } else {
             puts "\[ERROR\] GTK4 Core NOT FOUND via pkg-config"
             incr errors
@@ -30,7 +32,11 @@ namespace eval gcl {
         }
         
         # 2. Check FFI Library
-        set libpath [file join $::gcl::project_root src gtk4tcl.so]
+        set libname "gtk4tcl[info sharedlibextension]"
+        set libpath [file join $::gcl::project_root src $libname]
+        if {![file exists $libpath]} {
+            set libpath [file join $::gcl::project_root $libname]
+        }
         if {[file exists $libpath]} {
             puts "\[OK\] Gtk4Tcl FFI binary found: $libpath"
         } else {
@@ -100,9 +106,13 @@ namespace eval gcl {
             # Ensure GTK is initialized (safe to call multiple times)
             catch {gtk_ffi::call gtk_init void}
             set prop_errors 0
+            set skip_widgets {common window dialog listStore filterListModel sortListModel customFilter customSorter multiSorter nativeStringSorter selectionModel treeListModel _treeListModel tree managedTree popover popoverMenu fileDialog colorDialog printOperation dropTarget dropTargetAsync dragSource menu menuItem menuBar glArea textTag textMark sourceView sourceMap webView comboBox dropDown menuButton video audio canvas emojiChooser shortcutsWindow shortcutsSection shortcutsGroup shortcutsShortcut timer}
+            if {$::tcl_platform(platform) eq "windows"} {
+                lappend skip_widgets terminal webcam waveform filmStrip
+            }
             foreach widget [array names ::gcl::options] {
                 # Skip abstract or complex widgets that require specific arguments or environment
-                if {[lsearch -exact {common window dialog listStore filterListModel sortListModel customFilter customSorter multiSorter nativeStringSorter selectionModel treeListModel _treeListModel tree managedTree popover popoverMenu fileDialog colorDialog printOperation dropTarget dropTargetAsync dragSource menu menuItem menuBar glArea textTag textMark sourceView sourceMap webView comboBox dropDown menuButton video audio canvas emojiChooser shortcutsWindow shortcutsSection shortcutsGroup shortcutsShortcut timer} $widget] != -1} { continue }
+                if {[lsearch -exact $skip_widgets $widget] != -1} { continue }
                 
                 if {[catch {set cmd [gcl::$widget]} err]} {
                     # Skip if it can't be instantiated without arguments

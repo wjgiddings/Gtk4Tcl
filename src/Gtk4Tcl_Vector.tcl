@@ -13,7 +13,7 @@ namespace eval gcl {
         # but could be extended to inject color into the tex file if needed.
         
         set hash_hex [format "%08x" [zlib crc32 $math_string]]
-        set cache_dir "/tmp/gcl_svg_cache"
+        set cache_dir [gcl::temp_dir gcl_svg_cache]
         if {![file exists $cache_dir]} {
             file mkdir $cache_dir
         }
@@ -66,7 +66,7 @@ namespace eval gcl {
     #
     proc svg_fromPdf {pdf_file {page 1}} {
         set hash_hex [format "%08x" [zlib crc32 "$pdf_file|$page"]]
-        set cache_dir "/tmp/gcl_svg_cache"
+        set cache_dir [gcl::temp_dir gcl_svg_cache]
         if {![file exists $cache_dir]} { file mkdir $cache_dir }
         
         set cached_svg [file join $cache_dir "${hash_hex}.svg"]
@@ -91,7 +91,7 @@ namespace eval gcl {
     #
     proc svg_fromEps {eps_file} {
         set hash_hex [format "%08x" [zlib crc32 "$eps_file"]]
-        set cache_dir "/tmp/gcl_svg_cache"
+        set cache_dir [gcl::temp_dir gcl_svg_cache]
         if {![file exists $cache_dir]} { file mkdir $cache_dir }
         
         set cached_svg [file join $cache_dir "${hash_hex}.svg"]

@@ -15,6 +15,9 @@ namespace eval gcl {
     # Constructor. Returns an instance command handle (e.g. fs1).
     # -----------------------------------------------------------------------
     proc filmStrip {args} {
+        if {[gcl::is_windows]} {
+            error "gcl::filmStrip is not supported on Windows in v1 (GStreamer omitted)."
+        }
         # Check if GStreamer is loaded/available
         if {[info commands ::gtk_ffi::call] eq "" || [catch {::gtk_ffi::dlopen libgstreamer-1.0.so.0}]} {
             error "GStreamer library (libgstreamer-1.0) is not loaded or available. Ensure it is installed."
