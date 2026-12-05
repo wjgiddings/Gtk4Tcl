@@ -140,7 +140,7 @@ void *gcl_win_resolve_symbol(const char *symbol_name, int *is_indirect) {
 
 void gcl_win_move_surface(GdkSurface *surface, int x, int y) {
     if (!surface) return;
-    HWND hwnd = gdk_win32_surface_get_handle(surface);
+    HWND hwnd = (HWND)gdk_win32_surface_get_handle(surface);
     if (hwnd) {
         SetWindowPos(hwnd, NULL, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     }

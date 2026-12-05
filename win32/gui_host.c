@@ -2,6 +2,7 @@
 #include <windows.h>
 #include <shellapi.h>
 #include <stdlib.h>
+#include <string.h>
 #include <tcl.h>
 
 static char *wide_to_utf8(const wchar_t *wstr) {

@@ -8,6 +8,9 @@ CFLAGS = -O2 -Wall -DUSE_TCL_STUBS $(shell pkg-config --cflags $(PKG_PKGS))
 
 TCL_STUB_SPEC := $(shell if [ -f /ucrt64/lib/tclConfig.sh ]; then . /ucrt64/lib/tclConfig.sh && echo "$$TCL_STUB_LIB_SPEC"; fi)
 ifeq ($(strip $(TCL_STUB_SPEC)),)
+TCL_STUB_SPEC := $(shell for f in /ucrt64/lib/libtclstub*.a; do [ -f "$$f" ] && echo "$$f" && break; done)
+endif
+ifeq ($(strip $(TCL_STUB_SPEC)),)
 TCL_STUB_SPEC = -ltclstub86
 endif
 

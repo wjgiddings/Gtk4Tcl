@@ -43,11 +43,19 @@ jobs:
 
       - name: Build Windows Binaries (UCRT64)
         run: |
-          make -f win32/Makefile.win all
+          set -o pipefail
+          if ! make -f win32/Makefile.win all 2>&1 | tee /tmp/win_build.log; then
+            echo "::error title=UCRT64 Build Failed::$(tail -n 40 /tmp/win_build.log | tr '\n' ' ')"
+            exit 1
+          fi
 
       - name: Stage Portable Bundle and ZIP
         run: |
-          bash win32/bundle.sh
+          set -o pipefail
+          if ! bash win32/bundle.sh 2>&1 | tee /tmp/win_bundle.log; then
+            echo "::error title=Bundle Failed::$(tail -n 40 /tmp/win_bundle.log | tr '\n' ' ')"
+            exit 1
+          fi
 
       - name: Build Inno Setup Offline Installer
         shell: pwsh
@@ -65,10 +73,14 @@ jobs:
             $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
           }
           if (-not (Test-Path $iscc)) {
-            throw "ISCC.exe not found after setup."
+            Write-Host "::error title=Inno Setup Missing::ISCC.exe not found after setup."
+            exit 1
           }
-          & $iscc win32\gtk4tcl.iss
+          $out = & $iscc win32\gtk4tcl.iss 2>&1
+          $out | ForEach-Object { Write-Host $_ }
           if ($LASTEXITCODE -ne 0) {
+            $tail = ($out | Select-Object -Last 40) -join ' | '
+            Write-Host "::error title=Inno Setup Failed::$tail"
             exit $LASTEXITCODE
           }
 
@@ -78,7 +90,8 @@ jobs:
           $stage = Join-Path $env:GITHUB_WORKSPACE "win32\dist\Gtk4Tcl-1.2.4-win64"
           $tclsh = Get-ChildItem (Join-Path $stage "bin\tclsh*.exe") | Select-Object -First 1 -ExpandProperty FullName
           if (-not $tclsh) {
-            throw "Bundled tclsh*.exe not found in $stage\bin"
+            Write-Host "::error title=Missing tclsh::Bundled tclsh*.exe not found in $stage\bin"
+            exit 1
           }
 
           $env:PATH = "$stage\bin;$stage\lib\gdk-pixbuf-2.0\2.10.0\loaders;C:\Windows\System32;C:\Windows;C:\Windows\System32\Wbem"
@@ -95,14 +108,24 @@ jobs:
           $env:GSK_RENDERER = "cairo"
 
           Write-Host "Running win32/smoke_test.tcl using $tclsh ..."
-          & $tclsh (Join-Path $env:GITHUB_WORKSPACE "win32\smoke_test.tcl")
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $smokeOut = & $tclsh (Join-Path $env:GITHUB_WORKSPACE "win32\smoke_test.tcl") 2>&1
+          $smokeOut | ForEach-Object { Write-Host $_ }
+          if ($LASTEXITCODE -ne 0) {
+            $tail = ($smokeOut | Select-Object -Last 40) -join ' | '
+            Write-Host "::error title=Smoke Test Failed::$tail"
+            exit $LASTEXITCODE
+          }
 
           Write-Host "Running scripts/ci_test.tcl using $tclsh ..."
           Push-Location $stage
           try {
-            & $tclsh (Join-Path $env:GITHUB_WORKSPACE "scripts\ci_test.tcl")
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $ciOut = & $tclsh (Join-Path $env:GITHUB_WORKSPACE "scripts\ci_test.tcl") 2>&1
+            $ciOut | ForEach-Object { Write-Host $_ }
+            if ($LASTEXITCODE -ne 0) {
+              $tail = ($ciOut | Select-Object -Last 40) -join ' | '
+              Write-Host "::error title=CI Test Failed::$tail"
+              exit $LASTEXITCODE
+            }
           } finally {
             Pop-Location
           }
