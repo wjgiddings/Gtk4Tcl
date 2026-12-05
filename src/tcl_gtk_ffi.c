@@ -1298,6 +1298,104 @@ static int GtkFfi_MemoryKbObjCmd ( ClientData data, Tcl_Interp *interp, int objc
 #endif
 
 
+static int gcl_log_suppress = 0;
+
+static int GtkFfi_ParsePtrObj ( Tcl_Obj *obj, void **out ) {
+    Tcl_WideInt ptr = 0;
+    if ( Tcl_GetWideIntFromObj ( NULL, obj, &ptr ) == TCL_OK ) {
+        *out = ( void * )( intptr_t ) ptr;
+        return 1;
+    }
+    const char *str = Tcl_GetString ( obj );
+    if ( str && str[0] == '0' && ( str[1] == 'x' || str[1] == 'X' ) ) {
+        *out = ( void * )( uintptr_t ) strtoull ( str, NULL, 16 );
+        return 1;
+    }
+    *out = NULL;
+    return 0;
+}
+
+static int GtkFfi_IsValidGObjectObjCmd ( ClientData data, Tcl_Interp *interp, int objc, Tcl_Obj * const objv[] ) {
+    (void)data;
+    if ( objc != 2 ) { Tcl_WrongNumArgs ( interp, 1, objv, "pointer" ); return TCL_ERROR; }
+    void *ptr = NULL;
+    if ( !GtkFfi_ParsePtrObj ( objv[1], &ptr ) || ptr == NULL ) {
+        Tcl_SetObjResult ( interp, Tcl_NewBooleanObj ( 0 ) );
+        return TCL_OK;
+    }
+    Tcl_SetObjResult ( interp, Tcl_NewBooleanObj ( G_IS_OBJECT ( ptr ) ? 1 : 0 ) );
+    return TCL_OK;
+}
+
+static void GtkFfi_WeakNotifyCb ( gpointer data, GObject *where_the_object_was ) {
+    (void)where_the_object_was;
+    TclSignalData *sd = ( TclSignalData * ) data;
+    if ( !sd ) return;
+    if ( sd->interp && !Tcl_InterpDeleted ( sd->interp ) ) {
+        Tcl_Obj *cmd = Tcl_DuplicateObj ( sd->script );
+        Tcl_IncrRefCount ( cmd );
+        Tcl_EvalObjEx ( sd->interp, cmd, TCL_EVAL_GLOBAL );
+        Tcl_DecrRefCount ( cmd );
+    }
+    Tcl_DecrRefCount ( sd->script );
+    free ( sd );
+}
+
+static int GtkFfi_WeakRefObjCmd ( ClientData data, Tcl_Interp *interp, int objc, Tcl_Obj * const objv[] ) {
+    (void)data;
+    if ( objc != 3 ) { Tcl_WrongNumArgs ( interp, 1, objv, "pointer script" ); return TCL_ERROR; }
+    void *ptr = NULL;
+    if ( !GtkFfi_ParsePtrObj ( objv[1], &ptr ) || ptr == NULL || !G_IS_OBJECT ( ptr ) ) {
+        return TCL_OK;
+    }
+    TclSignalData *sd = malloc ( sizeof ( TclSignalData ) );
+    sd->interp = interp;
+    sd->script = objv[2];
+    Tcl_IncrRefCount ( sd->script );
+    g_object_weak_ref ( G_OBJECT ( ptr ), GtkFfi_WeakNotifyCb, sd );
+    return TCL_OK;
+}
+
+static int GtkFfi_StringListSpliceObjCmd ( ClientData data, Tcl_Interp *interp, int objc, Tcl_Obj * const objv[] ) {
+    (void)data;
+    if ( objc != 5 ) { Tcl_WrongNumArgs ( interp, 1, objv, "listPtr pos nRemovals additionsList" ); return TCL_ERROR; }
+    void *ptr = NULL;
+    if ( !GtkFfi_ParsePtrObj ( objv[1], &ptr ) || ptr == NULL ) {
+        Tcl_SetObjResult ( interp, Tcl_NewStringObj ( "invalid GtkStringList pointer", -1 ) );
+        return TCL_ERROR;
+    }
+    int pos = 0, n_rem = 0;
+    if ( Tcl_GetIntFromObj ( interp, objv[2], &pos ) != TCL_OK ) return TCL_ERROR;
+    if ( Tcl_GetIntFromObj ( interp, objv[3], &n_rem ) != TCL_OK ) return TCL_ERROR;
+    Tcl_Size addc = 0; Tcl_Obj **addv = NULL;
+    if ( Tcl_ListObjGetElements ( interp, objv[4], &addc, &addv ) != TCL_OK ) return TCL_ERROR;
+    const char **strv = g_new0 ( const char *, ( size_t ) addc + 1 );
+    for ( Tcl_Size i = 0; i < addc; i++ ) {
+        strv[i] = Tcl_GetString ( addv[i] );
+    }
+    strv[addc] = NULL;
+    gtk_string_list_splice ( GTK_STRING_LIST ( ptr ), ( guint ) pos, ( guint ) n_rem, strv );
+    g_free ( strv );
+    return TCL_OK;
+}
+
+static int GtkFfi_LogObjCmd ( ClientData data, Tcl_Interp *interp, int objc, Tcl_Obj * const objv[] ) {
+    (void)data;
+    if ( objc < 2 || objc > 3 ) { Tcl_WrongNumArgs ( interp, 1, objv, "suppress ?bool?" ); return TCL_ERROR; }
+    const char *sub = Tcl_GetString ( objv[1] );
+    if ( strcmp ( sub, "suppress" ) == 0 ) {
+        if ( objc == 3 ) {
+            int val = 0;
+            if ( Tcl_GetBooleanFromObj ( interp, objv[2], &val ) != TCL_OK ) return TCL_ERROR;
+            gcl_log_suppress = val ? 1 : 0;
+        }
+        Tcl_SetObjResult ( interp, Tcl_NewBooleanObj ( gcl_log_suppress ) );
+        return TCL_OK;
+    }
+    Tcl_SetObjResult ( interp, Tcl_ObjPrintf ( "unknown log subcommand: %s", sub ) );
+    return TCL_ERROR;
+}
+
 GCL_EXPORT int Gtk4tcl_Init ( Tcl_Interp *interp ) {
 	if ( Tcl_InitStubs ( interp, TCL_VERSION, 0 ) == NULL ) return TCL_ERROR;
 	GtkFfi_InitHandles();
@@ -1347,6 +1445,10 @@ GCL_EXPORT int Gtk4tcl_Init ( Tcl_Interp *interp ) {
 	Tcl_CreateObjCommand ( interp, "gtk_ffi::gvalue_info", GtkFfi_GValueInfoObjCmd, NULL, NULL );
 	Tcl_CreateObjCommand ( interp, "gtk_ffi::drop_read_value_async", GtkFfi_DropReadValueAsyncObjCmd, NULL, NULL );
 	Tcl_CreateObjCommand ( interp, "gtk_ffi::terminal_spawn", GtkFfi_TerminalSpawnObjCmd, NULL, NULL );
+	Tcl_CreateObjCommand ( interp, "gtk_ffi::is_valid_gobject", GtkFfi_IsValidGObjectObjCmd, NULL, NULL );
+	Tcl_CreateObjCommand ( interp, "gtk_ffi::weak_ref", GtkFfi_WeakRefObjCmd, NULL, NULL );
+	Tcl_CreateObjCommand ( interp, "gtk_ffi::string_list_splice", GtkFfi_StringListSpliceObjCmd, NULL, NULL );
+	Tcl_CreateObjCommand ( interp, "gtk_ffi::log", GtkFfi_LogObjCmd, NULL, NULL );
 #ifdef _WIN32
 	Tcl_CreateObjCommand ( interp, "gtk_ffi::win_move", GtkFfi_WinMoveObjCmd, NULL, NULL );
 	Tcl_CreateObjCommand ( interp, "gtk_ffi::win_cursor_pos", GtkFfi_WinCursorPosObjCmd, NULL, NULL );
