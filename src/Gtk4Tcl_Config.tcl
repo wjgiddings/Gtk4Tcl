@@ -2210,7 +2210,7 @@ namespace eval gcl {
         -disabledText {property disabled-text string}
     }
     set options(windowControls) {
-        -decoration {property decoration string}
+        -decoration {property decoration-layout string}
         -empty {property empty bool}
     }
     set options(windowHandle) {

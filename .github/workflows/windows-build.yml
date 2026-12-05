@@ -114,10 +114,12 @@ jobs:
           $smokeCode = $LASTEXITCODE
           $smokeOut | ForEach-Object { Write-Host $_ }
           if ($smokeCode -ne 0) {
-            $tail = ($smokeOut | Select-Object -Last 20) -join ' | '
-            if ($tail.Length -gt 2800) { $tail = $tail.Substring($tail.Length - 2800) }
+            $errs = $smokeOut | Where-Object { $_ -match '\[ERROR\]|FAIL|invalid|Error' } | Select-Object -Last 10
+            $tail = $smokeOut | Select-Object -Last 10
+            $msg = (($errs + $tail) | Select-Object -Unique) -join ' | '
+            if ($msg.Length -gt 2800) { $msg = $msg.Substring($msg.Length - 2800) }
             $hex = ('0x{0:X8}' -f $smokeCode)
-            Write-Host "::error title=Smoke Test Failed (exit $smokeCode / $hex)::$tail"
+            Write-Host "::error title=Smoke Test Failed (exit $smokeCode / $hex)::$msg"
             exit $smokeCode
           }
 
@@ -128,10 +130,12 @@ jobs:
             $ciCode = $LASTEXITCODE
             $ciOut | ForEach-Object { Write-Host $_ }
             if ($ciCode -ne 0) {
-              $tail = ($ciOut | Select-Object -Last 20) -join ' | '
-              if ($tail.Length -gt 2800) { $tail = $tail.Substring($tail.Length - 2800) }
+              $errs = $ciOut | Where-Object { $_ -match '\[ERROR\]|FAIL|invalid|Error' } | Select-Object -Last 10
+              $tail = $ciOut | Select-Object -Last 10
+              $msg = (($errs + $tail) | Select-Object -Unique) -join ' | '
+              if ($msg.Length -gt 2800) { $msg = $msg.Substring($msg.Length - 2800) }
               $hex = ('0x{0:X8}' -f $ciCode)
-              Write-Host "::error title=CI Test Failed (exit $ciCode / $hex)::$tail"
+              Write-Host "::error title=CI Test Failed (exit $ciCode / $hex)::$msg"
               exit $ciCode
             }
           } finally {
