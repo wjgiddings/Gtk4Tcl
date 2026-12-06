@@ -11,6 +11,8 @@ on:
 jobs:
   build-win64:
     runs-on: windows-latest
+    permissions:
+      contents: write
     defaults:
       run:
         shell: msys2 {0}
@@ -150,3 +152,41 @@ jobs:
             win32/dist/Gtk4Tcl-1.2.4-win64-setup.exe
             win32/dist/Gtk4Tcl-1.2.4-win64-portable.zip
           if-no-files-found: error
+
+      - name: Publish GitHub Release Assets
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $tag = $env:GITHUB_REF_NAME
+          $setup = "win32\dist\Gtk4Tcl-1.2.4-win64-setup.exe"
+          $zip = "win32\dist\Gtk4Tcl-1.2.4-win64-portable.zip"
+          $sums = "win32\dist\SHA256SUMS.txt"
+
+          $lines = @()
+          foreach ($f in @($setup, $zip)) {
+            $h = Get-FileHash -Path $f -Algorithm SHA256
+            $lines += ("{0}  {1}" -f $h.Hash.ToLowerInvariant(), (Split-Path $f -Leaf))
+          }
+          [System.IO.File]::WriteAllLines((Join-Path $env:GITHUB_WORKSPACE $sums), $lines, (New-Object System.Text.UTF8Encoding $false))
+
+          gh release view $tag 2>&1 | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            $out = & gh release upload $tag $setup $zip $sums --clobber 2>&1 | ForEach-Object { "$_" }
+          } else {
+            $relArgs = @($tag, $setup, $zip, $sums, "--title", "Gtk4Tcl $tag (Windows x64)", "--notes", "Automated Windows x64 (Core Only) build from commit $env:GITHUB_SHA.")
+            if ($tag -match '-') {
+              $relArgs += "--prerelease"
+            }
+            $out = & gh release create @relArgs 2>&1 | ForEach-Object { "$_" }
+          }
+          $code = $LASTEXITCODE
+          $out | ForEach-Object { Write-Host $_ }
+          if ($code -ne 0) {
+            $tail = ($out | Select-Object -Last 15) -join ' | '
+            if ($tail.Length -gt 2800) { $tail = $tail.Substring($tail.Length - 2800) }
+            Write-Host "::error title=GitHub Release Failed (exit $code)::$tail"
+            exit $code
+          }
