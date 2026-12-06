@@ -125,6 +125,11 @@ namespace eval gcl {
         method pointer {} {
             return $handle
         }
+
+        ## @brief Returns the widget type identifier for container compatibility.
+        method type {} {
+            return "table"
+        }
         
         ## @brief Sets the text of a cell using Pango markup, allowing rich formatting.
         ## @param row_idx 0-based row index.
