@@ -138,14 +138,17 @@ for extra in \
 done
 # Ensure MSYS2 Vulkan loader is bundled so libgtk-4-1.dll does not depend on an
 # older System32\vulkan-1.dll (which can lack vkBindImageMemory2 on older drivers).
-if [[ -f "$MINGW_PREFIX/bin/vulkan-1.dll" ]]; then
-    cp -n "$MINGW_PREFIX/bin/vulkan-1.dll" "$STAGE_DIR/bin/vulkan-1.dll" || true
-    DLL_ROOTS+=("$MINGW_PREFIX/bin/vulkan-1.dll")
-elif [[ -f "$MINGW_PREFIX/bin/libvulkan-1.dll" ]]; then
-    cp -n "$MINGW_PREFIX/bin/libvulkan-1.dll" "$STAGE_DIR/bin/vulkan-1.dll" || true
-    cp -n "$MINGW_PREFIX/bin/libvulkan-1.dll" "$STAGE_DIR/bin/libvulkan-1.dll" || true
-    DLL_ROOTS+=("$MINGW_PREFIX/bin/libvulkan-1.dll")
+echo "Locating Vulkan loader DLL in $MINGW_PREFIX..."
+VULKAN_DLL="$(find "$MINGW_PREFIX/bin" -maxdepth 1 -iname '*vulkan*.dll' | sort | head -n 1 || true)"
+if [[ -z "$VULKAN_DLL" ]]; then
+    echo "ERROR: No *vulkan*.dll found in $MINGW_PREFIX/bin" >&2
+    find "$MINGW_PREFIX" -iname '*vulkan*.dll' >&2 || true
+    exit 1
 fi
+echo "Bundling Vulkan loader: $VULKAN_DLL -> $STAGE_DIR/bin/vulkan-1.dll"
+cp -f "$VULKAN_DLL" "$STAGE_DIR/bin/vulkan-1.dll"
+cp -f "$VULKAN_DLL" "$STAGE_DIR/bin/$(basename "$VULKAN_DLL")"
+DLL_ROOTS+=("$VULKAN_DLL")
 for loader in "$STAGE_DIR/lib/gdk-pixbuf-2.0/2.10.0/loaders/"*.dll; do
     [[ -f "$loader" ]] && DLL_ROOTS+=("$loader")
 done
