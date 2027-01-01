@@ -139,9 +139,9 @@ done
 # Ensure MSYS2 Vulkan loader is bundled so libgtk-4-1.dll does not depend on an
 # older System32\vulkan-1.dll (which can lack vkBindImageMemory2 on older drivers).
 echo "Locating Vulkan loader DLL in $MINGW_PREFIX..."
-VULKAN_DLL="$(find "$MINGW_PREFIX/bin" -maxdepth 1 -iname '*vulkan*.dll' | sort | head -n 1 || true)"
+VULKAN_DLL="$(find "$MINGW_PREFIX/bin" -maxdepth 1 \( -iname 'vulkan-1.dll' -o -iname 'libvulkan-1.dll' \) | sort | head -n 1 || true)"
 if [[ -z "$VULKAN_DLL" ]]; then
-    echo "ERROR: No *vulkan*.dll found in $MINGW_PREFIX/bin" >&2
+    echo "ERROR: Neither vulkan-1.dll nor libvulkan-1.dll found in $MINGW_PREFIX/bin" >&2
     find "$MINGW_PREFIX" -iname '*vulkan*.dll' >&2 || true
     exit 1
 fi
