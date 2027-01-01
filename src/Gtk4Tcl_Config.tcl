@@ -1757,7 +1757,6 @@ namespace eval gcl {
         -propagateNaturalWidth {property propagate-natural-width bool}
         -propagateNaturalHeight {property propagate-natural-height bool}
         -hasFrame {property has-frame bool}
-        -hasArrow {property has-arrow bool}
     }
     set options(notebook) { 
         -scrollable {property scrollable bool} 
