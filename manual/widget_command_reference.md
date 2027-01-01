@@ -655,15 +655,18 @@ High performance vector drawing engine built directly on the Cairo vector drawin
 Embeds a full WebKit-based web browser viewport.
 
 *   **Options**:
-    *   `-uri` (`property uri string`): Target web address.
+    *   `-uri` (`special uri string`): Target web address.
     *   `-zoomLevel` (`property zoom-level double`): Page zoom scale.
-    *   `-onLoadChanged` (`signal load-changed {int}`): Triggers on load progress events.
+    *   `-backgroundColor` (`special backgroundColor string`): Background color (hex, named color, or `rgb(...)`/`rgba(...)`), useful for dark mode (e.g. `"#0d1117"`) or transparency to eliminate white flash on navigation. Reuses an internal 16-byte `GdkRGBA` buffer to avoid per-call `malloc`/`free`.
+    *   `-onLoadChanged` (`special onLoadChanged script`): Triggers on load progress events (`0`: started, `1`: redirected, `2`: committed, `3`: finished). Supports `%W`, `%w`, and `%v` substitutions via `::gcl::signal_callback`; callbacks without `%` tokens use a low-latency direct `gtk_ffi::signal_connect` fast-path.
 *   **Subcommands**:
     *   `loadUri url`: Requests and renders target address page.
     *   `loadHtml htmlString ?baseUri?`: Direct HTML raw rendering.
     *   `reload`: Forces page update refresh.
     *   `stop`: Halts active network loading process.
     *   `goBack` / `goForward`: Browser history traversal.
+    *   `setBackgroundColor color`: Sets the background color using a CSS/`GdkRGBA` color string (reuses the internal `GdkRGBA` buffer).
+    *   `getBackgroundColor`: Returns the current background color as an `rgba(...)` string.
     *   `addMessageHandler name script`: Hooks JavaScript actions to evaluate callback scripts.
     *   `evaluate jsString`: Direct Javascript injection execution.
 *   **Code Example**:

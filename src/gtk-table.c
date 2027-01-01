@@ -64,7 +64,6 @@ enum {
     PROP_VSCROLL_POLICY,
     NUM_PROPERTIES
 };
-static GParamSpec *properties[NUM_PROPERTIES] = { NULL, };
 
 enum {
     SIGNAL_CELL_EDITED,
@@ -1010,11 +1009,18 @@ static void gtk_table_init(GtkTable *self) {
     gtk_widget_set_parent(self->editor, GTK_WIDGET(self));
     gtk_widget_set_visible(self->editor, FALSE);
     
-    GtkCssProvider *provider = gtk_css_provider_new();
-    gtk_css_provider_load_from_string(provider, "textview { background-color: white; color: black; caret-color: black; font-family: monospace; border: 2px solid #1a73e8; box-shadow: 2px 2px 5px rgba(0,0,0,0.3); padding: 2px; }");
-    GtkStyleContext *context = gtk_widget_get_style_context(self->editor);
-    gtk_style_context_add_provider(context, GTK_STYLE_PROVIDER(provider), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
-    g_object_unref(provider);
+    static gboolean css_initialized = FALSE;
+    if (!css_initialized) {
+        GdkDisplay *display = gdk_display_get_default();
+        if (display) {
+            GtkCssProvider *provider = gtk_css_provider_new();
+            gtk_css_provider_load_from_string(provider, "textview.gtk-table-editor { background-color: white; color: black; caret-color: black; font-family: monospace; border: 2px solid #1a73e8; box-shadow: 2px 2px 5px rgba(0,0,0,0.3); padding: 2px; }");
+            gtk_style_context_add_provider_for_display(display, GTK_STYLE_PROVIDER(provider), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+            g_object_unref(provider);
+            css_initialized = TRUE;
+        }
+    }
+    gtk_widget_add_css_class(self->editor, "gtk-table-editor");
 
     gtk_widget_set_visible(self->editor, FALSE);
     

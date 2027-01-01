@@ -7,6 +7,7 @@ Gtk4Tcl is a Tcl extension that provides a Gcl-style interface for GTK4 using FF
 - Gcl-compatible command syntax.
 - Pango markup support in text widgets (with automatic tag mapping).
 - Modern WebKitGTK 6.0 (`webView`) integration: two-way JS-Tcl messaging, synchronous and asynchronous script evaluation, alpha transparency, Web Inspector, custom URI schemes (`app://`), and console interception.
+- High-level composite widgets including `gcl::multiPaned` (N-way resizable panes) and `gcl::preferencesDialog`.
 - Dynamic property and signal management.
 - **Interactive Demo Dashboard** for exploring the widget suite.
 - **Diagnostics & Debugging Subsystem** (`Gtk4Tcl::Debug` package) for safe pointer validation, GObject introspection, and dynamic FFI call tracing.

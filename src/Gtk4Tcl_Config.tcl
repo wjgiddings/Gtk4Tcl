@@ -258,7 +258,7 @@ namespace eval gcl {
         webView "A widget for displaying web content using WebKitGTK."
         webView,-uri "The URI of the web page to load."
         webView,-zoomLevel "The zoom level of the web content."
-        webView,-backgroundColor "The background color of the webView, supporting hex, rgb/rgba strings (e.g. 'rgba(0,0,0,0)' for transparency to eliminate the initial white flash)."
+        webView,-backgroundColor "The background color of the webView, supporting hex, rgb/rgba strings (e.g. 'rgba(0,0,0,0)' for transparency or '#0d1117' for dark mode to eliminate white flash on navigation). Uses a reusable GdkRGBA buffer internally."
         webView,-developerExtras "Whether developer extras and web inspector tools are enabled (bool)."
         webView,-onConsoleMessage "Callback invoked when a JavaScript console message or runtime error occurs.\nArguments received: level (log|warn|error|info|debug), message, line, source."
         webView,loadUri "Loads a specific URI into the webView."
@@ -273,9 +273,9 @@ namespace eval gcl {
         webView,inspect "Opens and presents the WebKit Web Inspector developer tools for the webView."
         webView,showInspector "Alias for inspect. Displays the WebKit Web Inspector."
         webView,closeInspector "Closes the WebKit Web Inspector."
-        webView,setBackgroundColor "Sets the background color of the webView using a CSS/GdkRGBA color string."
+        webView,setBackgroundColor "Sets the background color of the webView using a CSS/GdkRGBA color string (reuses an internal GdkRGBA buffer to avoid per-call malloc/free)."
         webView,getBackgroundColor "Returns the current background color of the webView as an rgba string."
-        webView,-onLoadChanged "Callback executed when the page load status changes.\nSubstitutions: %W (widget), %w (window), %v (status: 0:started, 1:redirected, 2:committed, 3:finished)."
+        webView,-onLoadChanged "Callback executed when the page load status changes.\nSubstitutions: %W (widget), %w (window), %v (status: 0:started, 1:redirected, 2:committed, 3:finished).\nFast-path: callbacks without % tokens connect directly to load-changed via gtk_ffi::signal_connect."
         webView,-onContextMenu "Callback executed when a context menu is about to be shown.\nSubstitutions: %W (widget), %0 (menu), %1 (event), %2 (hit_test)."
 
         picture "A widget that displays a single image."
@@ -756,6 +756,19 @@ namespace eval gcl {
         card,-descriptionColor "The CSS text color of the card description."
         card,-onClicked "Callback script executed when the card action button is clicked."
         
+        preferencesDialog "A standardized, crash-resistant master-detail preferences dialog megawidget implementing Section 10 of the Conze Suite UI Styleguide. Supports declarative schema pages (addPage), custom pages (addCustomPage), automatic dirty/valid button gating, Apply-to-Cancel checkpointing, Restore Defaults, and safe deferred teardown."
+        preferencesDialog,-title "The window title of the preferences dialog (default: \"Preferences\")."
+        preferencesDialog,-parent "Parent gcl::window handle for transient_for attachment (validated before attaching)."
+        preferencesDialog,-transient "Alias for -parent."
+        preferencesDialog,-prefs "Initial preferences dictionary snapshot. Missing keys fall back to row defaults."
+        preferencesDialog,-defaultWidth "Initial dialog width in pixels (default: 760)."
+        preferencesDialog,-defaultHeight "Initial dialog height in pixels (default: 540)."
+        preferencesDialog,-onApply "Command prefix invoked as {*}$cmd $workingPrefs when Apply or Save & Close succeeds."
+        preferencesDialog,-onCancel "Command prefix invoked as {*}$cmd $originalPrefs when Cancel or Escape is triggered."
+        preferencesDialog,-onHelp "Command prefix invoked as {*}$cmd $dlg when Help or F1 is triggered. Hides the Help button if omitted."
+        preferencesDialog,-onClose "Command prefix invoked whenever the dialog closes."
+        preferencesDialog,-onValidate "Cross-field validator invoked as {*}$cmd $workingPrefs. Return empty, 1, or ok when valid, or an error string."
+        
         spinButton "A widget for entering numeric values with increment/decrement buttons."
         spinButton,-from "The minimum value for the spin button (alias for -lower)."
         spinButton,-to "The maximum value for the spin button (alias for -upper)."
@@ -1168,8 +1181,10 @@ namespace eval gcl {
         notebook,-enablePopup "Whether right-clicking on tabs shows a menu for page selection."
         notebook,-groupName "The name of the group for tab dragging between notebooks."
         notebook,-detachable "Whether dragging tabs outside the notebook will detach them into new windows."
+        notebook,-onSwitchPage "Callback script invoked when the active tab changes. Receives the new page index as its argument."
         notebook,add "Adds a child widget as a new tab. Arguments: childWidget ?tabLabel?."
-        notebook,addPage "Adds a child widget as a new page with a tab label."
+        notebook,addPage "Adds a child widget as a new page with a tab label. Supports optional -markup flag."
+        notebook,setTabLabel "Sets the tab label for a page child widget using either a widget command or text (with optional -markup)."
         notebook,removePage "Removes a page from the notebook."
         notebook,set_current_page "Switches to the specified page index."
         notebook,setCurrentPage "Switches to the specified page index. Alias for set_current_page."
@@ -1559,6 +1574,7 @@ namespace eval gcl {
         -hasFrame       {property has-frame bool}
         -canShrink      {property can-shrink bool}
         -child          {property child object}
+        -pixelSize      {special button_pixel_size int}
     }
     set options(checkButton) {
         -active         {property active bool}
@@ -1608,6 +1624,7 @@ namespace eval gcl {
         -ellipsize {property ellipsize int}
         -maxWidthChars {property max-width-chars int}
         -lines {property lines int}
+        -singleLineMode {property single-line-mode bool}
         -xalign {property xalign float}
         -yalign {property yalign float}
         -markup {special label_markup string}
@@ -1658,6 +1675,7 @@ namespace eval gcl {
         -onMoveCursor       {signal move-cursor {int int bool}}
         -onExtendSelection  {signal extend-selection {int pointer pointer pointer}}
         -onInsertEmoji      {signal insert-emoji {}}
+        -onMarkSet          {special text_on_mark_set script}
         -useMarkup          {special use_markup bool}
         -useMarkdown        {special use_markdown bool}
         -dynamicMDTable     {special dynamic_md_table bool}
@@ -1722,12 +1740,14 @@ namespace eval gcl {
         -alternativeText {special accessible_label string}
         -pixelSize      {property pixel-size int} 
     }
-    set options(frame) { -label {property label string} -child {special child widget} }
+    set options(frame) { -label {property label string} -labelWidget {property label-widget object} -child {special child widget} }
     set options(scrolledWindow) { 
         -hPolicy {special hPolicy enum} 
         -vPolicy {special vPolicy enum} 
         -hscrollbarPolicy {special hPolicy enum}
         -vscrollbarPolicy {special vPolicy enum}
+        -hscrollbar_policy {special hPolicy enum}
+        -vscrollbar_policy {special vPolicy enum}
         -scrollbar {special scrollbar list} 
         -child {special child widget} 
         -minContentWidth {property min-content-width int}
@@ -1737,6 +1757,7 @@ namespace eval gcl {
         -propagateNaturalWidth {property propagate-natural-width bool}
         -propagateNaturalHeight {property propagate-natural-height bool}
         -hasFrame {property has-frame bool}
+        -hasArrow {property has-arrow bool}
     }
     set options(notebook) { 
         -scrollable {property scrollable bool} 
@@ -1746,6 +1767,7 @@ namespace eval gcl {
         -enablePopup {property enable-popup bool}
         -groupName {property group-name string}
         -detachable {custom detachable bool}
+        -onSwitchPage {custom onSwitchPage script}
     }
     
     set options(aboutDialog) [dict merge $options(window) { 
@@ -1841,7 +1863,7 @@ namespace eval gcl {
     set options(headerBar) { 
         -showTitleButtons {property show-title-buttons bool} 
         -buttons {property show-title-buttons bool} 
-        -titleWidget {property title-widget object} 
+        -titleWidget {special title_widget widget} 
         -title {special headerbar_title string}
         -child {special child widget}
     }
@@ -1937,6 +1959,7 @@ namespace eval gcl {
         -direction {property direction int}
         -model {special menu_button_model object}
         -hasFrame {property has-frame bool}
+        -hasArrow {property always-show-arrow bool}
     }
     set options(menu) {}
     set options(menuBar) {}
@@ -2000,7 +2023,7 @@ namespace eval gcl {
         -backgroundColor {special backgroundColor string}
         -developerExtras {special developerExtras bool}
         -onConsoleMessage {special onConsoleMessage script}
-        -onLoadChanged {signal load-changed {int}}
+        -onLoadChanged {special onLoadChanged script}
         -onContextMenu {signal context-menu {pointer pointer pointer}}
     }
     set options(picture) {
@@ -2185,6 +2208,19 @@ namespace eval gcl {
         -descriptionColor {special descriptionColor string}
         -onClicked {special onClicked script}
     }
+    set options(preferencesDialog) {
+        -title {special title string}
+        -parent {special parent string}
+        -transient {special transient string}
+        -prefs {special prefs string}
+        -defaultWidth {special defaultWidth int}
+        -defaultHeight {special defaultHeight int}
+        -onApply {special onApply script}
+        -onCancel {special onCancel script}
+        -onHelp {special onHelp script}
+        -onClose {special onClose script}
+        -onValidate {special onValidate script}
+    }
     set options(glArea) { -onRender {signal render {pointer}} -onResize {signal resize {int int}} -onRealize {signal realize {pointer}} -onUnrealize {signal unrealize {pointer}} -hasDepthBuffer {property has-depth-buffer bool} -hasStencilBuffer {property has-stencil-buffer bool} -autoRender {property auto-render bool} }
     set options(editableLabel) { -editing {property editing bool} -text {property text string} }
     set options(emojiChooser) { 
@@ -2342,9 +2378,9 @@ namespace eval gcl {
 
     # --- Command Definitions ---
     variable commands
-    set commands(universal) {configure cget show hide destroy pointer type class parent add child clear commands options description signal_connect signalConnect getItem export add_css_class addCssClass remove_css_class removeCssClass tick width height focus has_focus grab_focus get_realized get_parent get_root get_native get_first_child}
+    set commands(universal) {configure cget show hide destroy pointer type class parent add child clear commands options description signal_connect signalConnect getItem export add_css_class addCssClass remove_css_class removeCssClass tick width height focus has_focus grab_focus get_realized get_parent get_root get_native get_first_child addShortcut addScrollController}
     set commands(columnViewColumn) $commands(universal)
-    set commands(text) {add clear copy cut dump get getCursor getLength getLineCount getMarkup index insert insertMarkup insertImage insertLatex insertDot load lorem mark options paste redo replace save scrollToMark search select selection set setCursor spell tag type undo verse erase bufferToWindowCoords windowToBufferCoords addChild addOverlay moveOverlay}
+    set commands(text) {add clear copy cut dump get getCursor getLength getLineCount getMarkup index insert insertMarkup insertImage insertLatex insertDot load lorem mark options paste redo replace save scrollToMark search select selection set setCursor spell tag type undo verse erase bufferToWindowCoords windowToBufferCoords addChild addOverlay moveOverlay addContextMenuItem}
     set commands(entry) {insert clear get set}
     set commands(fileDialog) {open save selectFolder}
     set commands(comboBox) {append}
@@ -2353,6 +2389,19 @@ namespace eval gcl {
     set commands(fixed) {put move remove}
     set commands(window) {close maximize unmaximize fullscreen unfullscreen minimize iconify present beep center centre defaultSize remove moveToMonitor setFocus set_transient_for}
     set commands(paned) {add set_start_child setStartChild set_end_child setEndChild get_start_child getStartChild get_end_child getEndChild set_resize_start_child setResizeStartChild set_resize_end_child setResizeEndChild set_shrink_start_child setShrinkStartChild set_shrink_end_child setShrinkEndChild get_shrink_start_child getShrinkStartChild get_shrink_end_child getShrinkEndChild}
+    set commands(multiPaned) {add insert remove clear children count paneds setPosition getPosition setPositions getPositions setShrinkChild getShrinkChild setResizeChild getResizeChild}
+    set options(multiPaned) {
+        -orientation {enum {horizontal vertical}}
+        -children {list}
+        -positions {list}
+        -proportions {list}
+        -shrinkChildren {bool}
+        -resizeMode {enum {last even middle}}
+        -wideHandle {bool}
+        -hexpand {bool}
+        -vexpand {bool}
+        -onPositionChanged {script}
+    }
     set commands(menu) {add}
     set commands(menuItem) {configure cget}
      set commands(menuBar) {configure cget}
@@ -2380,7 +2429,9 @@ namespace eval gcl {
     set commands(video) {play pause stop seek getDuration getPosition getPlaying}
     set commands(audio) {play pause stop seek getDuration getPosition getPlaying}
     set commands(webView) {loadUri loadHtml reload stop goBack goForward addMessageHandler evaluate evaluateWithResult evaluate_with_result inspect showInspector closeInspector setBackgroundColor getBackgroundColor}
-    set commands(notebook) {add addPage removePage set_current_page setCurrentPage get_current_page getCurrentPage get_n_pages getNPages clear set_action_widget setActionWidget get_nth_page getNthPage tab getTabLabel}
+    set commands(notebook) {add addPage removePage set_current_page setCurrentPage get_current_page getCurrentPage get_n_pages getNPages clear set_action_widget setActionWidget get_nth_page getNthPage nthPage tab tabLabel setTabLabel getTabLabel}
+    set commands(scrolledWindow) {getVScroll getHScroll setVScroll setHScroll scrollToBottom scrollToTop}
+    set commands(stack) {showChild setVisibleChild}
     set commands(actionBar) {add addCenter addEnd}
     set commands(grid) {attach}
     set commands(terminal) {spawn feed copy paste selectAll}

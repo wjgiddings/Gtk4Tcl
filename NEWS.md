@@ -4,6 +4,26 @@ Gtk4Tcl is a modern, high-performance Tcl 8.6 / 9.0+ binding to the GTK 4 toolki
 
 ---
 
+## Overview of Changes in Gtk4Tcl 1.2.6 (December 2026)
+
+### WebView Performance & Dark Mode Polish (`gcl::webView`)
+- **Reusable `GdkRGBA` buffer for `-backgroundColor` / `setBackgroundColor`**: Added `::gcl::webview_set_bg_color` in `src/Gtk4Tcl_Web.tcl` backed by a lazily allocated, reusable 16-byte `GdkRGBA` buffer (`webview_rgba_buf`), eliminating per-call `gtk_ffi::malloc` / `gtk_ffi::free` overhead when setting background colors.
+- **Direct fast-path for `-onLoadChanged`**: Converted `-onLoadChanged` to a `special` option in `src/Gtk4Tcl_Config.tcl` and `src/Gtk4Tcl_Core.tcl` (with `cget` support). Callbacks without `%` tokens now connect directly to `load-changed` via `gtk_ffi::signal_connect`, skipping `::gcl::signal_callback` substitution overhead while remaining 100% backwards-compatible with `%W`, `%w`, and `%v` scripts.
+
+### New Composite Widget (`gcl::multiPaned`)
+- Added `gcl::multiPaned` in `src/Gtk4Tcl_MultiPaned.tcl` supporting an arbitrary number of resizable panes (0, 1, or `N >= 2` backed by `N - 1` iteratively nested `GtkPaned` widgets).
+- Supported options: `-orientation` (`horizontal` | `vertical`), `-children`, `-positions`, `-proportions`, `-shrinkChildren`, `-resizeMode` (`last` | `even` | `middle`), `-wideHandle`, `-hexpand`, `-vexpand`, and `-onPositionChanged`.
+- Supported subcommands: `add`, `insert`, `remove`, `clear`, `children`, `count`, `paneds`, `setPosition`, `getPosition`, `setPositions`, `getPositions`, `setShrinkChild`, `getShrinkChild`, `setResizeChild`, and `getResizeChild`.
+- Registered `multiPaned` in `gtk4tcl.spec` and `src/Gtk4Tcl_Config.tcl`, added standalone self-test `test_multiPaned.tcl`, and added dashboard demo `demos/widgets/multiPaned.tcl`.
+
+### Preferences Dialog Fix (`gcl::preferencesDialog`)
+- Fixed `signalConnect` calls for `switch` (`notify::active`) and `color` (`notify::rgba`) rows in `src/Gtk4Tcl_Preferences.tcl` to pass the required `{pointer pointer}` signature list so widget changes immediately sync to `$workingPrefs` before `-onApply`.
+
+### Scroll Event Controller Support (`addScrollController`)
+- Added universal widget subcommand `addScrollController` wrapping GTK4's `GtkEventControllerScroll` in `src/Gtk4Tcl_Widgets.tcl` (registered in `commands(universal)` in `src/Gtk4Tcl_Config.tcl`) with companion helper `gcl::scroll_controller_callback` in `src/Gtk4Tcl_Core.tcl`.
+- Options: `-flags` (`none` | `vertical` | `horizontal` | `both_axes` | `discrete` | `kinetic` or integer bitmask; default `vertical`), `-phase` (`none` | `capture` | `bubble` | `target`; default `capture` to intercept before `GtkScrolledWindow` panning), and `-onScroll {dx dy state} { body }` (or command-prefix form).
+- Decodes GDK4 modifier flags into a Tcl list (`shift`, `lock`, `control`, `alt`, `super`, `hyper`, `meta`) and returns `GDK_EVENT_STOP` (`1`) when the callback returns truthy or `GDK_EVENT_PROPAGATE` (`0`) otherwise (including on error).
+
 ## Overview of Changes in Gtk4Tcl 1.2.5 (October 2026)
 
 ### WebKitGTK 6.0 Engine Hardening & Web Extensions (`gcl::webView`)

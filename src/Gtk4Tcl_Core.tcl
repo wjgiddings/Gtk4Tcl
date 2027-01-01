@@ -619,6 +619,12 @@ namespace eval gcl {
                         ::gcl::_notebook_set_detachable $ptr $val
                         continue
                     }
+                    if {$type eq "notebook" && $custom_name eq "onSwitchPage"} {
+                        gtk_ffi::signal_connect $ptr "switch-page" {pointer uint} [list apply {{script page page_num} {
+                            uplevel #0 [concat $script [list $page_num]]
+                        }} $val]
+                        continue
+                    }
                 }
                 if {$mode eq "property"} {
                     set p_type [lindex $entry 2]
@@ -696,13 +702,22 @@ namespace eval gcl {
                     if {$opt eq "-uri" && $type eq "webView"} {
                         gtk_ffi::call webkit_web_view_load_uri void pointer $ptr string $val
                     } elseif {$opt eq "-backgroundColor" && $type eq "webView"} {
-                        set rgba [gtk_ffi::malloc 16]
-                        if {[gtk_ffi::call gdk_rgba_parse bool pointer $rgba string $val]} {
-                            gtk_ffi::call webkit_web_view_set_background_color void pointer $ptr pointer $rgba
-                        } else {
-                            puts stderr "Gtk4Tcl Warning: Failed to parse color '$val' for -backgroundColor"
+                        ::gcl::webview_set_bg_color $ptr $val
+                    } elseif {$opt eq "-onLoadChanged" && $type eq "webView"} {
+                        if {[info exists signal_handlers($ptr,$opt)]} {
+                            catch { gtk_ffi::signal_handler_disconnect $ptr $signal_handlers($ptr,$opt) }
+                            unset signal_handlers($ptr,$opt)
                         }
-                        gtk_ffi::free $rgba
+                        if {$val ne ""} {
+                            if {[string first "%" $val] == -1} {
+                                set id [gtk_ffi::signal_connect $ptr "load-changed" {pointer int} $val]
+                            } else {
+                                set id [gtk_ffi::signal_connect $ptr "load-changed" {pointer int} [list ::gcl::signal_callback $ptr $val]]
+                            }
+                            set signal_handlers($ptr,$opt) $id
+                            set signal_scripts($ptr,$opt) $val
+                            set ::gcl::active_signals($ptr,$val) [list "load-changed" $opt]
+                        }
                     } elseif {$opt eq "-developerExtras" && $type eq "webView"} {
                         set settings [gtk_ffi::call webkit_web_view_get_settings pointer pointer $ptr]
                         if {$settings != 0} {
@@ -758,6 +773,9 @@ namespace eval gcl {
                     } elseif {$opt eq "-spacing" && $type eq "grid"} {
                         gtk_ffi::set_property $ptr "row-spacing" int $val
                         gtk_ffi::set_property $ptr "column-spacing" int $val
+                    } elseif {$opt eq "-titleWidget" && $type eq "headerBar"} {
+                        set child_ptr [gcl::get_ptr $val]
+                        gtk_ffi::call gtk_header_bar_set_title_widget void pointer $ptr pointer $child_ptr
                     } elseif {$opt eq "-child"} {
                         set child_ptr [gcl::get_ptr $val]
                         if {[gcl::is_window_type $type]} { gtk_ffi::call gtk_window_set_child void pointer $ptr pointer $child_ptr
@@ -781,9 +799,9 @@ namespace eval gcl {
                         set h 3
                         if {$val eq "left" || $val eq "start"} { set h 1 } elseif {$val eq "right" || $val eq "end"} { set h 2 }
                         gtk_ffi::call gtk_widget_set_halign void pointer $ptr int $h
-                    } elseif {$opt eq "-hPolicy" || $opt eq "-vPolicy" || $opt eq "-hscrollbarPolicy" || $opt eq "-vscrollbarPolicy"} {
+                    } elseif {$opt eq "-hPolicy" || $opt eq "-vPolicy" || $opt eq "-hscrollbarPolicy" || $opt eq "-vscrollbarPolicy" || $opt eq "-hscrollbar_policy" || $opt eq "-vscrollbar_policy"} {
                         set enum_val [dict get $::gcl::policy_map $val]
-                        if {$opt eq "-hPolicy" || $opt eq "-hscrollbarPolicy"} {
+                        if {$opt eq "-hPolicy" || $opt eq "-hscrollbarPolicy" || $opt eq "-hscrollbar_policy"} {
                             gtk_ffi::call g_object_set void pointer $ptr string "hscrollbar-policy" int $enum_val pointer 0
                         } else {
                             gtk_ffi::call g_object_set void pointer $ptr string "vscrollbar-policy" int $enum_val pointer 0
@@ -1201,6 +1219,21 @@ namespace eval gcl {
                         gtk_ffi::call gtk_header_bar_set_title_widget void pointer $ptr pointer $lbl_ptr
                     } elseif {$opt eq "-useHeaderBar" && [gcl::is_window_type $type]} {
                         set ::gcl::window_use_header($ptr) $val
+                    } elseif {$opt eq "-pixelSize" && $type eq "button"} {
+                        set child_ptr [gtk_ffi::call gtk_button_get_child pointer pointer $ptr]
+                        if {$child_ptr != 0 && $child_ptr ne "0x0000000000000000"} {
+                            catch { gtk_ffi::call gtk_image_set_pixel_size void pointer $child_ptr int $val }
+                        }
+                    } elseif {$opt eq "-onMarkSet" && ($type eq "text" || $type eq "sourceView")} {
+                        set buf [gtk_ffi::call gtk_text_view_get_buffer pointer pointer $ptr]
+                        if {$buf != 0 && $buf ne "0x0000000000000000"} {
+                            gtk_ffi::signal_connect $buf "mark-set" {pointer pointer} [list apply {{script iter mark} {
+                                set mname ""
+                                catch { set mname [gtk_ffi::call gtk_text_mark_get_name string pointer $mark] }
+                                set cmd [string map [list %m [list $mname]] $script]
+                                uplevel #0 $cmd
+                            }} $val]
+                        }
                     } elseif {$opt eq "-useMarkdown"} {
                         set ::gcl::use_markdown($ptr) $val
                         if {$val && ($type eq "text" || $type eq "sourceView")} { gcl::create_default_tags $ptr }
@@ -1628,6 +1661,9 @@ namespace eval gcl {
                     if {$opt eq "-onConsoleMessage"} {
                         return [expr {[info exists ::gcl::webview_console_cb($ptr)] ? $::gcl::webview_console_cb($ptr) : ""}]
                     }
+                    if {$opt eq "-onLoadChanged"} {
+                        return [expr {[info exists ::gcl::signal_scripts($ptr,$opt)] ? $::gcl::signal_scripts($ptr,$opt) : ""}]
+                    }
                 }
                 if {$type eq "fontButton"} {
                     if {$opt eq "-font" || $opt eq "-fontName"} {
@@ -1876,6 +1912,44 @@ namespace eval gcl {
                 puts "===================================================="
             }
         }
+    }
+
+    # @brief Marshals a GtkEventControllerScroll "scroll" signal to a Tcl callback.
+    # Reads the active GdkModifierType bitmask via gtk_event_controller_get_current_event_state
+    # and converts it to a list of modifier names (shift, lock, control, alt, super, hyper, meta).
+    # Returns 1 (GDK_EVENT_STOP) if the callback returns truthy, else 0 (GDK_EVENT_PROPAGATE).
+    proc scroll_controller_callback {ptr is_lambda arg_list body_or_cmd controller dx dy} {
+        variable ptr_to_cmd; variable error_monitor
+        set state_mask [gtk_ffi::call gtk_event_controller_get_current_event_state int pointer $controller]
+        set state [list]
+        if {$state_mask & 1}         { lappend state shift }
+        if {$state_mask & 2}         { lappend state lock }
+        if {$state_mask & 4}         { lappend state control }
+        if {$state_mask & 8}         { lappend state alt }
+        if {$state_mask & 67108864}  { lappend state super }
+        if {$state_mask & 134217728} { lappend state hyper }
+        if {$state_mask & 268435456} { lappend state meta }
+
+        if {$is_lambda} {
+            set status [catch {apply [list $arg_list $body_or_cmd ::] $dx $dy $state} res opts]
+        } else {
+            set status [catch {uplevel #0 [concat $body_or_cmd [list $dx $dy $state]]} res opts]
+        }
+        if {$status != 0 && $status != 2} {
+            if {$error_monitor} {
+                set cmd [expr {[info exists ptr_to_cmd([gcl::normalize_ptr $ptr])] ? $ptr_to_cmd([gcl::normalize_ptr $ptr]) : $ptr}]
+                puts "===================================================="
+                puts "ERROR in scroll controller callback ($cmd)"
+                puts "Error: $res"
+                puts "Traceback: [dict get $opts -errorinfo]"
+                puts "===================================================="
+            }
+            return 0
+        }
+        if {[string is boolean -strict $res] && $res} {
+            return 1
+        }
+        return 0
     }
 
 
@@ -2165,7 +2239,7 @@ namespace eval gcl {
             
             # Check if the widget is still parented by the GtkTextView
             set sw_ptr [$sw pointer]
-            if {$sw_ptr == 0} {
+            if {$sw_ptr == 0 || ![gtk_ffi::is_valid_gobject $sw_ptr]} {
                 catch {rename $sw ""}
                 catch {rename $cv ""}
                 foreach col_cmd $col_cmds { catch {rename $col_cmd ""} }
@@ -3276,7 +3350,7 @@ namespace eval gcl {
     }
 
     variable global_css_provider 0
-    proc apply_global_css {css} {
+    proc apply_global_css {css {priority 600}} {
         variable global_css_provider
         set display [gtk_ffi::call gdk_display_get_default pointer]
         if {$display != 0 && $global_css_provider != 0} {
@@ -3291,7 +3365,7 @@ namespace eval gcl {
         set provider [gtk_ffi::call gtk_css_provider_new pointer]
         gtk_ffi::call gtk_css_provider_load_from_data void pointer $provider string $css ssize -1
         if {$display != 0 && $provider != 0} {
-            gtk_ffi::call gtk_style_context_add_provider_for_display void pointer $display pointer $provider int 600
+            gtk_ffi::call gtk_style_context_add_provider_for_display void pointer $display pointer $provider int $priority
             set global_css_provider $provider
         } else {
             gtk_ffi::call g_object_unref void pointer $provider
@@ -4337,6 +4411,82 @@ namespace eval gcl {
         return $swin
     }
 
+    ## @brief Recursively disconnects tracked GObject signal handlers on a widget tree.
+    proc _disconnect_tree_signals {ptr} {
+        set ptr [gcl::normalize_ptr $ptr]
+        if {$ptr == 0 || ![gtk_ffi::is_valid_gobject $ptr]} { return }
+        foreach _k [array names ::gcl::signal_handlers "$ptr,*"] {
+            catch { gtk_ffi::call g_signal_handler_disconnect void pointer $ptr ulong $::gcl::signal_handlers($_k) }
+            unset -nocomplain ::gcl::signal_handlers($_k)
+        }
+        set child [gtk_ffi::call gtk_widget_get_first_child pointer pointer $ptr]
+        while {$child != 0} {
+            set next [gtk_ffi::call gtk_widget_get_next_sibling pointer pointer $child]
+            _disconnect_tree_signals $child
+            set child $next
+        }
+    }
+
+    ## @brief Deferred teardown for GtkWindow instances so active GTK event stacks unwind first.
+    proc _deferred_window_destroy {ptr cmd_name type} {
+        set ptr [gcl::normalize_ptr $ptr]
+        if {[gtk_ffi::is_valid_gobject $ptr]} {
+            if {[gcl::is_widget_type $type]} {
+                set _child [gtk_ffi::call gtk_widget_get_first_child pointer pointer $ptr]
+                while {$_child != 0} {
+                    set _next [gtk_ffi::call gtk_widget_get_next_sibling pointer pointer $_child]
+                    gcl::_cleanup_subtree_tcl_only $_child
+                    set _child $_next
+                }
+            }
+        }
+        gcl::_cleanup_tcl_resources $ptr $cmd_name $type 0
+        if {[info exists ::${cmd_name}_group]} {
+            catch { gtk_ffi::call g_object_unref void pointer [set ::${cmd_name}_group] }
+            unset -nocomplain ::${cmd_name}_group
+        }
+        if {[gtk_ffi::is_valid_gobject $ptr]} {
+            catch { gtk_ffi::call gtk_window_destroy void pointer $ptr }
+        }
+        unset -nocomplain ::gcl::destroying_window($ptr)
+    }
+
+    ## @brief Recursively cleans up Tcl commands and resources for a widget subtree
+    ##        WITHOUT calling gtk_widget_unparent on children, letting GTK4 tear down
+    ##        its own widget tree cleanly (prevents dangling pointers and segfaults).
+    proc _cleanup_subtree_tcl_only {ptr} {
+        set ptr [gcl::normalize_ptr $ptr]
+        if {![gtk_ffi::is_valid_gobject $ptr]} { return }
+
+        # Traverse children first while the GTK tree is intact
+        set child [gtk_ffi::call gtk_widget_get_first_child pointer pointer $ptr]
+        while {$child != 0} {
+            set next [gtk_ffi::call gtk_widget_get_next_sibling pointer pointer $child]
+            _cleanup_subtree_tcl_only $child
+            set child $next
+        }
+
+        if {[info exists ::gcl::ptr_to_cmd($ptr)]} {
+            set cmd $::gcl::ptr_to_cmd($ptr)
+            set wtype ""
+            if {[info exists ::gcl::ptr_to_type($ptr)]} {
+                set wtype $::gcl::ptr_to_type($ptr)
+            }
+            unset -nocomplain ::gcl::ptr_to_cmd($ptr)
+            unset -nocomplain ::gcl::ptr_to_type($ptr)
+            if {"$wtype" eq "video" || "$wtype" eq "audio"} {
+                catch {
+                    set _s [gtk_ffi::call gtk_video_get_media_stream pointer pointer $ptr]
+                    if {$_s != 0} { gtk_ffi::set_property $_s "playing" bool 0 }
+                }
+            }
+            gcl::_cleanup_tcl_resources $ptr $cmd $wtype 0
+            if {[gtk_ffi::is_valid_gobject $ptr]} {
+                catch { gtk_ffi::call g_object_unref void pointer $ptr }
+            }
+        }
+    }
+
     ## @brief Recursively cleans up Tcl commands for a widget and all its descendants.
     proc recursive_cleanup {ptr} {
         set ptr [gcl::normalize_ptr $ptr]
@@ -4443,8 +4593,13 @@ namespace eval gcl {
         unset -nocomplain ::gcl::widget_size_group($ptr,2)
         unset -nocomplain ::gcl::ptr_to_cmd($ptr)
         unset -nocomplain ::gcl::ptr_to_type($ptr)
-        foreach _k [array names ::gcl::signal_handlers "$ptr,*"] { unset ::gcl::signal_handlers($_k) }
-        foreach _k [array names ::gcl::active_signals "$ptr,*"] { unset ::gcl::active_signals($_k) }
+        foreach _k [array names ::gcl::signal_handlers "$ptr,*"] {
+            if {[gtk_ffi::is_valid_gobject $ptr]} {
+                catch { gtk_ffi::call g_signal_handler_disconnect void pointer $ptr ulong $::gcl::signal_handlers($_k) }
+            }
+            unset -nocomplain ::gcl::signal_handlers($_k)
+        }
+        foreach _k [array names ::gcl::active_signals "$ptr,*"] { unset -nocomplain ::gcl::active_signals($_k) }
         
         # 6. Command cleanup
         if {[info commands $cmd_name] ne ""} {
@@ -4605,6 +4760,16 @@ namespace eval gcl {
             return
         }
         error "unknown command \"$cmd\": must be suppress, configure, or cget"
+    }
+
+    ## @brief Appends a directory to the default display's GtkIconTheme search path.
+    proc addIconSearchPath {dir} {
+        set display [gtk_ffi::call gdk_display_get_default pointer]
+        if {$display == 0 || $display eq "0x0000000000000000"} { return }
+        set theme [gtk_ffi::call gtk_icon_theme_get_for_display pointer pointer $display]
+        if {$theme != 0 && $theme ne "0x0000000000000000"} {
+            gtk_ffi::call gtk_icon_theme_add_search_path void pointer $theme string $dir
+        }
     }
 }
 

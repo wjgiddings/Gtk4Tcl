@@ -13,6 +13,21 @@ namespace eval gcl {
     variable _eval_sync_counter 0
     variable webview_console_cb
     variable webview_console_hooked
+    variable webview_rgba_buf ""
+
+    # --- Reusable GdkRGBA background color setter (avoids malloc/free per call) ---
+    proc webview_set_bg_color {ptr val} {
+        variable webview_rgba_buf
+        if {$webview_rgba_buf eq "" || $webview_rgba_buf == 0} {
+            set webview_rgba_buf [gtk_ffi::malloc 16]
+        }
+        if {[gtk_ffi::call gdk_rgba_parse bool pointer $webview_rgba_buf string $val]} {
+            gtk_ffi::call webkit_web_view_set_background_color void pointer $ptr pointer $webview_rgba_buf
+            return 1
+        }
+        puts stderr "Gtk4Tcl Warning: Failed to parse color '$val' for -backgroundColor"
+        return 0
+    }
 
     # --- WebView Widget Constructor ---
     proc webView {args} { 

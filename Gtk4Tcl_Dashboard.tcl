@@ -622,7 +622,7 @@ proc show_about_dialog {args} {
         -website "https://github.com/wjgiddings/Gtk4Tcl" \
         -websiteLabel "Gtk4Tcl Home" \
         -logo $logo_path \
-        -information "This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 3 of the License, or (at your option) any later version."]
+        -systemInformation "This program is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 3 of the License, or (at your option) any later version."]
     $win present
 }
 

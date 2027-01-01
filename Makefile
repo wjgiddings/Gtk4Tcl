@@ -56,6 +56,7 @@ install: all
 	cp src/Gtk4Tcl_Core.tcl $(INSTALL_DIR)/
 	cp src/Gtk4Tcl_Config.tcl $(INSTALL_DIR)/
 	cp src/Gtk4Tcl_Widgets.tcl $(INSTALL_DIR)/
+	cp src/Gtk4Tcl_MultiPaned.tcl $(INSTALL_DIR)/
 	cp src/Gtk4Tcl_DnD.tcl $(INSTALL_DIR)/
 	cp src/Gtk4Tcl_Data.tcl $(INSTALL_DIR)/
 	cp src/Gtk4Tcl_Builder.tcl $(INSTALL_DIR)/
@@ -65,6 +66,7 @@ install: all
 	cp src/Gtk4Tcl_Lint.tcl $(INSTALL_DIR)/
 	cp src/Gtk4Tcl_GL.tcl $(INSTALL_DIR)/
 	cp src/Gtk4Tcl_Media.tcl $(INSTALL_DIR)/
+	cp src/Gtk4Tcl_Portal.tcl $(INSTALL_DIR)/
 	cp src/Gtk4Tcl_Web.tcl $(INSTALL_DIR)/
 	cp src/Gtk4Tcl_Source.tcl $(INSTALL_DIR)/
 	cp src/Gtk4Tcl_Terminal.tcl $(INSTALL_DIR)/
@@ -87,6 +89,7 @@ install: all
 	cp src/Gtk4Tcl_Vector.tcl $(INSTALL_DIR)/
 	cp src/Gtk4Tcl_Table.tcl $(INSTALL_DIR)/
 	cp src/Gtk4Tcl_Shuttle.tcl $(INSTALL_DIR)/
+	cp src/Gtk4Tcl_Preferences.tcl $(INSTALL_DIR)/
 	cp src/gtk4tcl.so $(INSTALL_DIR)/
 	cp src/libgclgutter.so $(INSTALL_DIR)/
 	cp Gtk4Tcl_Stubs.tcl $(INSTALL_DIR)/
@@ -148,7 +151,7 @@ stubs: $(TARGET)
 install-deps:
 	@echo "Installing system dependencies..."
 	@sudo apt-get update && sudo apt-get install -y \
-		gcc make pkg-config tcl-dev libgtk-4-dev libffi-dev libspelling-1-dev
+		gcc make pkg-config tcl-dev libgtk-4-dev libffi-dev libspelling-1-dev libvte-2.91-gtk4-dev libgtksourceview-5-dev
 
 dist: all
 	@echo "Creating release bundle..."

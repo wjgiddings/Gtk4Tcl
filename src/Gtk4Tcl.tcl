@@ -24,6 +24,7 @@ source [file join $gcl_modulePath Gtk4Tcl_Data.tcl]
 source [file join $gcl_modulePath Gtk4Tcl_Config.tcl]
 source [file join $gcl_modulePath Gtk4Tcl_Core.tcl]
 source [file join $gcl_modulePath Gtk4Tcl_Widgets.tcl]
+source [file join $gcl_modulePath Gtk4Tcl_MultiPaned.tcl]
 source [file join $gcl_modulePath Gtk4Tcl_DnD.tcl]
 source [file join $gcl_modulePath Gtk4Tcl_List.tcl]
 source [file join $gcl_modulePath Gtk4Tcl_Builder.tcl]
@@ -44,6 +45,8 @@ source [file join $gcl_modulePath Gtk4Tcl_Pango.tcl]
 source [file join $gcl_modulePath Gtk4Tcl_Text.tcl]
 source [file join $gcl_modulePath Gtk4Tcl_Table.tcl]
 source [file join $gcl_modulePath Gtk4Tcl_Shuttle.tcl]
+source [file join $gcl_modulePath Gtk4Tcl_Portal.tcl]
+source [file join $gcl_modulePath Gtk4Tcl_Preferences.tcl]
 # Auto-initialize on package load
 gcl::init
 

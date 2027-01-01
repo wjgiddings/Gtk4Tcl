@@ -98,6 +98,9 @@ namespace eval gcl {
         if {$type eq "keyFile" && [lsearch -exact {pointer type commands options} $sub] == -1} {
             return [gcl::keyFile_cmd $cmd $ptr $sub {*}$args]
         }
+        if {$type eq "multiPaned" && [lsearch -exact {configure cget add insert remove clear children count paneds setPosition getPosition setPositions getPositions setShrinkChild getShrinkChild setResizeChild getResizeChild} $sub] != -1} {
+            return [gcl::multiPaned_cmd $cmd $ptr $sub {*}$args]
+        }
         if {$type eq "timer" && [lsearch -exact {pointer type commands options} $sub] == -1} {
             return [gcl::timer_cmd $cmd $ptr $sub {*}$args]
         }
@@ -384,7 +387,7 @@ namespace eval gcl {
                 } elseif {$type eq "gridView"} {
                     gtk_ffi::call gtk_grid_view_scroll_to void pointer $ptr int $idx int 0 pointer 0
                 } elseif {$type eq "columnView"} {
-                    gtk_ffi::call gtk_column_view_scroll_to void pointer $ptr int $idx int 0 pointer 0
+                    gtk_ffi::call gtk_column_view_scroll_to void pointer $ptr int $idx pointer 0 int 0 pointer 0
                 }
             }
             getSorter {
@@ -412,14 +415,16 @@ namespace eval gcl {
                         gcl::recursive_cleanup $child
                         
                         # Remove the widget from its parent if not already unparented by recursive_cleanup
-                        set parent [gtk_ffi::call gtk_widget_get_parent pointer pointer $child]
-                        if {$parent != 0} {
-                            if {$type eq "listBox"} {
-                                gtk_ffi::call gtk_list_box_remove void pointer $ptr pointer $child
-                            } elseif {$type eq "flowBox"} {
-                                gtk_ffi::call gtk_flow_box_remove void pointer $ptr pointer $child
-                            } else {
-                                gtk_ffi::call gtk_widget_unparent void pointer $child 
+                        if {[gtk_ffi::is_valid_gobject $child]} {
+                            set parent [gtk_ffi::call gtk_widget_get_parent pointer pointer $child]
+                            if {$parent != 0} {
+                                if {$type eq "listBox"} {
+                                    gtk_ffi::call gtk_list_box_remove void pointer $ptr pointer $child
+                                } elseif {$type eq "flowBox"} {
+                                    gtk_ffi::call gtk_flow_box_remove void pointer $ptr pointer $child
+                                } else {
+                                    gtk_ffi::call gtk_widget_unparent void pointer $child 
+                                }
                             }
                         }
                         
@@ -444,25 +449,63 @@ namespace eval gcl {
             show { gtk_ffi::call gtk_widget_set_visible void pointer $ptr bool 1; if {[is_window_type $type]} { gtk_ffi::call gtk_window_present void pointer $ptr } }
             hide { gtk_ffi::call gtk_widget_set_visible void pointer $ptr bool 0 }
             destroy {
+                if {[is_window_type $type]} {
+                    # Guard against double destroy
+                    if {[info exists ::gcl::destroying_window($ptr)]} { return }
+                    set ::gcl::destroying_window($ptr) 1
+
+                    # Unset mappings and remove Tcl command immediately
+                    unset -nocomplain ::gcl::ptr_to_cmd($ptr)
+                    unset -nocomplain ::gcl::ptr_to_type($ptr)
+                    if {[info commands $cmd_name] ne ""} {
+                        rename $cmd_name ""
+                    }
+
+                    # Hide window, release modal grab, and disconnect signals immediately
+                    # so late signals cannot fire and a follow-up modal dialog won't collide.
+                    if {[gtk_ffi::is_valid_gobject $ptr]} {
+                        catch { gtk_ffi::call gtk_window_set_modal void pointer $ptr bool 0 }
+                        catch { gtk_ffi::call gtk_widget_set_visible void pointer $ptr bool 0 }
+                        gcl::_disconnect_tree_signals $ptr
+                    }
+
+                    # Defer child unparenting and gtk_window_destroy to idle so any active
+                    # GtkGestureClick / button signal stack unwinds cleanly first.
+                    after 0 [list gcl::_deferred_window_destroy $ptr $cmd_name $type]
+                    return
+                }
+
                 # 1. Unset mappings early so C-side destroy signal doesn't trigger double cleanup
                 unset -nocomplain ::gcl::ptr_to_cmd($ptr)
                 unset -nocomplain ::gcl::ptr_to_type($ptr)
 
-                # 2. Recursively destroy/cleanup children
+                # 2. Recursively cleanup Tcl resources for children without unparenting them
+                #    individually, then detach $ptr cleanly from its parent container.
                 set was_parented 0
-                if {[gcl::is_widget_type $type]} {
+                if {[gcl::is_widget_type $type] && [gtk_ffi::is_valid_gobject $ptr]} {
                     set _child [gtk_ffi::call gtk_widget_get_first_child pointer pointer $ptr]
                     while {$_child != 0} {
                         set _next [gtk_ffi::call gtk_widget_get_next_sibling pointer pointer $_child]
-                        gcl::recursive_cleanup $_child
+                        gcl::_cleanup_subtree_tcl_only $_child
                         set _child $_next
                     }
-                    # Unparent if not a window
-                    if {![is_window_type $type]} {
+                    # Detach from parent if not a window
+                    if {![is_window_type $type] && [gtk_ffi::is_valid_gobject $ptr]} {
                         set _p [gtk_ffi::call gtk_widget_get_parent pointer pointer $ptr]
-                        if {$_p != 0} { 
+                        if {$_p != 0 && [gtk_ffi::is_valid_gobject $_p]} {
                             set was_parented 1
-                            catch { gtk_ffi::call gtk_widget_unparent void pointer $ptr } 
+                            set _p_norm [gcl::normalize_ptr $_p]
+                            set _ptype ""
+                            if {[info exists ::gcl::ptr_to_type($_p_norm)]} {
+                                set _ptype $::gcl::ptr_to_type($_p_norm)
+                            }
+                            ::switch -exact -- $_ptype {
+                                box        { catch { gtk_ffi::call gtk_box_remove void pointer $_p pointer $ptr } }
+                                grid       { catch { gtk_ffi::call gtk_grid_remove void pointer $_p pointer $ptr } }
+                                listBox    { catch { gtk_ffi::call gtk_list_box_remove void pointer $_p pointer $ptr } }
+                                flowBox    { catch { gtk_ffi::call gtk_flow_box_remove void pointer $_p pointer $ptr } }
+                                default    { catch { gtk_ffi::call gtk_widget_unparent void pointer $ptr } }
+                            }
                         }
                     }
                 }
@@ -664,13 +707,30 @@ namespace eval gcl {
                 }
             }
             addPage {
-                set c [lindex $args 0]; set l [lindex $args 1]
+                set c [lindex $args 0]; set l [lindex $args 1]; set flag [lindex $args 2]
                 set lbl [gtk_ffi::call gtk_label_new pointer string $l]
+                if {$flag eq "-markup"} {
+                    gtk_ffi::call gtk_label_set_markup void pointer $lbl string $l
+                }
                 set child_ptr [gcl::get_ptr $c]
                 gtk_ffi::call gtk_notebook_append_page int pointer $ptr pointer $child_ptr pointer $lbl
                 ::gcl::_notebook_page_added $ptr $child_ptr
             }
             removePage { gtk_ffi::call gtk_notebook_remove_page void pointer $ptr int [lindex $args 0] }
+            setTabLabel {
+                set child_ptr [gcl::get_ptr [lindex $args 0]]
+                set label_arg [lindex $args 1]
+                set flag [lindex $args 2]
+                if {$flag eq "-markup"} {
+                    set lbl [gtk_ffi::call gtk_label_new pointer string $label_arg]
+                    gtk_ffi::call gtk_label_set_markup void pointer $lbl string $label_arg
+                    gtk_ffi::call gtk_notebook_set_tab_label void pointer $ptr pointer $child_ptr pointer $lbl
+                } elseif {![catch {gcl::get_ptr $label_arg} lbl_ptr] && $lbl_ptr != 0 && $lbl_ptr ne "0x0000000000000000"} {
+                    gtk_ffi::call gtk_notebook_set_tab_label void pointer $ptr pointer $child_ptr pointer $lbl_ptr
+                } else {
+                    gtk_ffi::call gtk_notebook_set_tab_label_text void pointer $ptr pointer $child_ptr string $label_arg
+                }
+            }
             tabLabel { 
                 set child_ptr [gcl::get_ptr [lindex $args 0]]; set text [lindex $args 1]
                 gtk_ffi::call gtk_notebook_set_tab_label_text void pointer $ptr pointer $child_ptr string $text
@@ -681,7 +741,7 @@ namespace eval gcl {
             }
             get_n_pages - getNPages { return [gtk_ffi::call gtk_notebook_get_n_pages int pointer $ptr] }
             set_action_widget - setActionWidget { set c [lindex $args 0]; set pt [lindex $args 1]; gtk_ffi::call gtk_notebook_set_action_widget void pointer $ptr pointer [gcl::get_ptr $c] int $pt }
-            get_nth_page - getNthPage { set cp [gcl::normalize_ptr [gtk_ffi::call gtk_notebook_get_nth_page pointer pointer $ptr int [lindex $args 0]]]; if {$cp != 0 && $cp ne "0x0000000000000000" && [info exists ::gcl::ptr_to_cmd($cp)]} { return $::gcl::ptr_to_cmd($cp) }; return $cp }
+            get_nth_page - getNthPage - nthPage { set cp [gcl::normalize_ptr [gtk_ffi::call gtk_notebook_get_nth_page pointer pointer $ptr int [lindex $args 0]]]; if {$cp != 0 && $cp ne "0x0000000000000000" && [info exists ::gcl::ptr_to_cmd($cp)]} { return $::gcl::ptr_to_cmd($cp) }; return $cp }
             set_current_page - setCurrentPage { gtk_ffi::call gtk_notebook_set_current_page void pointer $ptr int [lindex $args 0] }
             get_current_page - getCurrentPage { return [gtk_ffi::call gtk_notebook_get_current_page int pointer $ptr] }
             addCenter { set c [lindex $args 0]; gtk_ffi::call gtk_action_bar_set_center_widget void pointer $ptr pointer [gcl::get_ptr $c] }
@@ -702,7 +762,138 @@ namespace eval gcl {
             get_start_widget - getStartWidget { set c [gcl::normalize_ptr [gtk_ffi::call gtk_center_box_get_start_widget pointer pointer $ptr]]; if {$c == 0 || $c eq "0x0000000000000000"} { return "" }; if {[info exists ::gcl::ptr_to_cmd($c)]} { return $::gcl::ptr_to_cmd($c) }; return $c }
             get_center_widget - getCenterWidget { set c [gcl::normalize_ptr [gtk_ffi::call gtk_center_box_get_center_widget pointer pointer $ptr]]; if {$c == 0 || $c eq "0x0000000000000000"} { return "" }; if {[info exists ::gcl::ptr_to_cmd($c)]} { return $::gcl::ptr_to_cmd($c) }; return $c }
             get_end_widget - getEndWidget { set c [gcl::normalize_ptr [gtk_ffi::call gtk_center_box_get_end_widget pointer pointer $ptr]]; if {$c == 0 || $c eq "0x0000000000000000"} { return "" }; if {[info exists ::gcl::ptr_to_cmd($c)]} { return $::gcl::ptr_to_cmd($c) }; return $c }
-            showChild { if {$type eq "stack"} { gtk_ffi::call gtk_stack_set_visible_child_name void pointer $ptr string [lindex $args 0] } }
+            showChild - setVisibleChild { if {$type eq "stack"} { gtk_ffi::call gtk_stack_set_visible_child_name void pointer $ptr string [lindex $args 0] } }
+            scrollToBottom {
+                if {$type eq "scrolledWindow"} {
+                    set adj [gtk_ffi::call gtk_scrolled_window_get_vadjustment pointer pointer $ptr]
+                    if {$adj != 0} {
+                        set upper [gtk_ffi::call gtk_adjustment_get_upper double pointer $adj]
+                        gtk_ffi::call gtk_adjustment_set_value void pointer $adj double $upper
+                    }
+                }
+            }
+            scrollToTop {
+                if {$type eq "scrolledWindow"} {
+                    set adj [gtk_ffi::call gtk_scrolled_window_get_vadjustment pointer pointer $ptr]
+                    if {$adj != 0} {
+                        set lower [gtk_ffi::call gtk_adjustment_get_lower double pointer $adj]
+                        gtk_ffi::call gtk_adjustment_set_value void pointer $adj double $lower
+                    }
+                }
+            }
+            width { return [gtk_ffi::call gtk_widget_get_width int pointer $ptr] }
+            height { return [gtk_ffi::call gtk_widget_get_height int pointer $ptr] }
+            addShortcut {
+                set trigger_str [lindex $args 0]
+                set action_name [lindex $args 1]
+                set phase 1 ;# GTK_PHASE_CAPTURE by default
+                for {set _i 2} {$_i < [llength $args]} {incr _i} {
+                    if {[lindex $args $_i] eq "-phase"} {
+                        incr _i
+                        ::switch -exact -- [lindex $args $_i] {
+                            none    { set phase 0 }
+                            capture { set phase 1 }
+                            bubble  { set phase 2 }
+                            target  { set phase 3 }
+                            default { set phase [lindex $args $_i] }
+                        }
+                    }
+                }
+                set trigger [gtk_ffi::call gtk_shortcut_trigger_parse_string pointer string $trigger_str]
+                set action [gtk_ffi::call gtk_named_action_new pointer string $action_name]
+                set shortcut [gtk_ffi::call gtk_shortcut_new pointer pointer $trigger pointer $action]
+                set ctrl [gtk_ffi::call gtk_shortcut_controller_new pointer]
+                gtk_ffi::call gtk_event_controller_set_propagation_phase void pointer $ctrl int $phase
+                gtk_ffi::call gtk_shortcut_controller_add_shortcut void pointer $ctrl pointer $shortcut
+                gtk_ffi::call gtk_widget_add_controller void pointer $ptr pointer $ctrl
+            }
+            addScrollController {
+                # @brief Attach a GtkEventControllerScroll to this widget.
+                # Options:
+                #   -flags    none|vertical|horizontal|both_axes|discrete|kinetic|int (default: vertical)
+                #   -phase    none|capture|bubble|target|int (default: capture)
+                #   -onScroll {dx dy state} { body }  OR  -onScroll commandPrefix
+                # Returns the GtkEventController pointer. Callback returns 1 to stop propagation, 0 to propagate.
+                set flags 1 ;# GTK_EVENT_CONTROLLER_SCROLL_VERTICAL
+                set phase 1 ;# GTK_PHASE_CAPTURE (intercept before GtkScrolledWindow consumes)
+                set is_lambda 0
+                set arg_list {}
+                set body_or_cmd {}
+                set has_cb 0
+                for {set _i 0} {$_i < [llength $args]} {incr _i} {
+                    set _opt [lindex $args $_i]
+                    ::switch -exact -- $_opt {
+                        -flags {
+                            incr _i
+                            set _fval [lindex $args $_i]
+                            if {[string is integer -strict $_fval]} {
+                                set flags $_fval
+                            } else {
+                                set flags 0
+                                foreach _flag $_fval {
+                                    ::switch -exact -- [string tolower $_flag] {
+                                        none       { set flags [expr {$flags | 0}] }
+                                        vertical   { set flags [expr {$flags | 1}] }
+                                        horizontal { set flags [expr {$flags | 2}] }
+                                        both -
+                                        both_axes  { set flags [expr {$flags | 3}] }
+                                        discrete   { set flags [expr {$flags | 4}] }
+                                        kinetic    { set flags [expr {$flags | 8}] }
+                                        default    { error "Unknown scroll controller flag '$_flag' (expected none, vertical, horizontal, both_axes, discrete, kinetic, or integer)" }
+                                    }
+                                }
+                            }
+                        }
+                        -phase {
+                            incr _i
+                            ::switch -exact -- [lindex $args $_i] {
+                                none    { set phase 0 }
+                                capture { set phase 1 }
+                                bubble  { set phase 2 }
+                                target  { set phase 3 }
+                                default { set phase [lindex $args $_i] }
+                            }
+                        }
+                        -onScroll {
+                            incr _i
+                            set _first [lindex $args $_i]
+                            if {($_i + 1) < [llength $args] && ![string match -* [lindex $args [expr {$_i + 1}]]]} {
+                                incr _i
+                                set is_lambda 1
+                                set arg_list $_first
+                                set body_or_cmd [lindex $args $_i]
+                            } else {
+                                set is_lambda 0
+                                set arg_list {}
+                                set body_or_cmd $_first
+                            }
+                            set has_cb 1
+                        }
+                        default {
+                            error "Unknown option '$_opt' for addScrollController (expected -flags, -phase, -onScroll)"
+                        }
+                    }
+                }
+                if {!$has_cb} {
+                    error "addScrollController requires -onScroll callback"
+                }
+                set ctrl [gtk_ffi::call gtk_event_controller_scroll_new pointer int $flags]
+                gtk_ffi::call gtk_event_controller_set_propagation_phase void pointer $ctrl int $phase
+                gtk_ffi::signal_connect $ctrl "scroll" {double double} [list gcl::scroll_controller_callback $ptr $is_lambda $arg_list $body_or_cmd]
+                gtk_ffi::call gtk_widget_add_controller void pointer $ptr pointer $ctrl
+                return $ctrl
+            }
+            addContextMenuItem {
+                if {![gcl::is_text_widget $type]} { error "Command 'addContextMenuItem' only for text widgets" }
+                set lbl [lindex $args 0]
+                set detailed_action [lindex $args 1]
+                set menu [gtk_ffi::call gtk_text_view_get_extra_menu pointer pointer $ptr]
+                if {$menu == 0 || $menu eq "0x0000000000000000"} {
+                    set menu [gtk_ffi::call g_menu_new pointer]
+                    gtk_ffi::call gtk_text_view_set_extra_menu void pointer $ptr pointer $menu
+                }
+                gtk_ffi::call g_menu_append void pointer $menu string $lbl string $detailed_action
+            }
             getVScroll { 
                 if {$type eq "scrolledWindow"} { 
                     set adj [gtk_ffi::call gtk_scrolled_window_get_vadjustment pointer pointer $ptr]
@@ -819,14 +1010,7 @@ namespace eval gcl {
             }
             setBackgroundColor {
                 if {"$type" ne "webView"} { error "setBackgroundColor only supported on webView" }
-                set val [lindex $args 0]
-                set rgba [gtk_ffi::malloc 16]
-                if {[gtk_ffi::call gdk_rgba_parse bool pointer $rgba string $val]} {
-                    gtk_ffi::call webkit_web_view_set_background_color void pointer $ptr pointer $rgba
-                } else {
-                    puts stderr "Gtk4Tcl Warning: Failed to parse color '$val' in setBackgroundColor"
-                }
-                gtk_ffi::free $rgba
+                ::gcl::webview_set_bg_color $ptr [lindex $args 0]
             }
             getBackgroundColor {
                 if {"$type" ne "webView"} { error "getBackgroundColor only supported on webView" }
@@ -1739,8 +1923,8 @@ namespace eval gcl {
         }
         set ptr [gtk_ffi::call gtk_message_dialog_new pointer pointer $parent int 0 int $dtype int 1 string $msg]
         gtk_ffi::call gtk_window_present void pointer $ptr
-        # Signal handler to auto-destroy on response (using apply to eat extra args)
-        gtk_ffi::signal_connect $ptr "response" {int} "apply {{p args} { gtk_ffi::call gtk_window_destroy void pointer \$p }} $ptr"
+        # Signal handler to auto-destroy on response (deferred so GTK signal stack unwinds cleanly)
+        gtk_ffi::signal_connect $ptr "response" {int} "apply {{p args} { catch { gtk_ffi::call gtk_window_set_modal void pointer \$p bool 0 }; catch { gtk_ffi::call gtk_widget_set_visible void pointer \$p bool 0 }; after 0 \[list apply {{w} { if {\[gtk_ffi::is_valid_gobject \$w\]} { catch { gtk_ffi::call gtk_window_destroy void pointer \$w } } }} \$p\] }} $ptr"
         return $ptr
     }
 

@@ -930,6 +930,37 @@ foreach w $widgets {
         </div>"
     }
 
+    if {$w eq "preferencesDialog"} {
+        append widget_page_html "
+        <div class='widget-card' style='border-left: 4px solid var(--accent); background: var(--code-bg);'>
+            <h2>Simple Construction Example</h2>
+            <p>Create a modal preferences dialog, add one or more schema-driven pages with <code>addPage</code>, and call <code>show</code>:</p>
+            <pre><code class='language-tcl'>package require Gtk4Tcl
+
+set ::prefs \[dict create autosave 1 interval 60 theme \"system\"\]
+
+set dlg \[gcl::preferencesDialog \\
+    -title \"MyApp Preferences\" \\
+    -parent \$mainWin \\
+    -prefs \$::prefs \\
+    -onApply \[list apply {{newPrefs} {
+        set ::prefs \$newPrefs
+        puts \"Applied: \$newPrefs\"
+    }}\]\]
+
+\$dlg addPage general \"General\" \\
+    -subtitle \"Core workspace settings.\" \\
+    -rows {
+        {key autosave type switch label \"Auto-save:\"      default 1}
+        {key interval type spin   label \"Interval (sec):\" default 60 min 10 max 600 step 10}
+        {key theme    type choice label \"Theme:\"          default \"system\" values {\"System\" system \"Light\" light \"Dark\" dark}}
+    }
+
+\$dlg show</code></pre>
+            <p>Supported row types: <code>switch</code>, <code>entry</code>, <code>password</code>, <code>spin</code>, <code>choice</code>, <code>font</code>, <code>color</code>, <code>file</code>, <code>dir</code>, <code>heading</code>, <code>separator</code>, and <code>custom</code>. See <code>demos/widgets/preferences_dialog_demo.tcl</code> and <code>docs/preferencesDialog.md</code> for full details.</p>
+        </div>"
+    }
+
     if {$w eq "window"} {
         append widget_page_html "
         <div class='widget-card' style='border-left: 4px solid var(--accent);'>

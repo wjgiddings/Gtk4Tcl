@@ -45,11 +45,19 @@ namespace eval gcl {
         set return_mode "file"
         set scale 1.0
         set crop ""
+        set use_portal 0
+        set interactive 1
+        set parent ""
+        set callback ""
         
         foreach {opt val} $args {
             ::switch -exact -- $opt {
-                -widget { set widget $val }
-                -file   { set file $val }
+                -widget      { set widget $val }
+                -file        { set file $val }
+                -portal      { set use_portal [expr {$val ? 1 : 0}] }
+                -interactive { set interactive [expr {$val ? 1 : 0}] }
+                -parent      { set parent $val }
+                -callback    { set callback $val }
                 -return {
                     if {[lsearch -exact {file base64 texture} $val] == -1} {
                         error "gcl::screenshot: Invalid value for -return option: '$val'. Must be one of: file, base64, texture."
@@ -64,9 +72,16 @@ namespace eval gcl {
                 }
                 -crop   { set crop $val }
                 default {
-                    error "gcl::screenshot: Unknown option '$opt'. Valid options: -widget, -file, -return, -scale, -crop"
+                    error "gcl::screenshot: Unknown option '$opt'. Valid options: -widget, -file, -return, -scale, -crop, -portal, -interactive, -parent, -callback"
                 }
             }
+        }
+
+        if {$use_portal} {
+            set p_args [list -interactive $interactive -parent $parent -return $return_mode]
+            if {$file ne ""} { lappend p_args -file $file }
+            if {$callback ne ""} { lappend p_args -callback $callback }
+            return [gcl::portalScreenshot {*}$p_args]
         }
         
         if {$return_mode eq "file" && $file eq ""} {
