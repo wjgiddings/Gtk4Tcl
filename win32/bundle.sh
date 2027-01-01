@@ -59,6 +59,8 @@ set "GSETTINGS_SCHEMA_DIR=%ROOT%\\share\\glib-2.0\\schemas"
 set "GDK_PIXBUF_MODULE_FILE=%ROOT%\\lib\\gdk-pixbuf-2.0\\2.10.0\\loaders.cache"
 set "GTK_EXE_PREFIX=%ROOT%"
 set "GTK_DATA_PREFIX=%ROOT%"
+if not defined GDK_DISABLE set "GDK_DISABLE=vulkan"
+if not defined GSK_RENDERER set "GSK_RENDERER=cairo"
 "%ROOT%\\bin\\${TCLSH_NAME}" %*
 EOF
 
