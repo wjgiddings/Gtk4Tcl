@@ -136,6 +136,16 @@ for extra in \
         DLL_ROOTS+=("$extra")
     fi
 done
+# Ensure MSYS2 Vulkan loader is bundled so libgtk-4-1.dll does not depend on an
+# older System32\vulkan-1.dll (which can lack vkBindImageMemory2 on older drivers).
+if [[ -f "$MINGW_PREFIX/bin/vulkan-1.dll" ]]; then
+    cp -n "$MINGW_PREFIX/bin/vulkan-1.dll" "$STAGE_DIR/bin/vulkan-1.dll" || true
+    DLL_ROOTS+=("$MINGW_PREFIX/bin/vulkan-1.dll")
+elif [[ -f "$MINGW_PREFIX/bin/libvulkan-1.dll" ]]; then
+    cp -n "$MINGW_PREFIX/bin/libvulkan-1.dll" "$STAGE_DIR/bin/vulkan-1.dll" || true
+    cp -n "$MINGW_PREFIX/bin/libvulkan-1.dll" "$STAGE_DIR/bin/libvulkan-1.dll" || true
+    DLL_ROOTS+=("$MINGW_PREFIX/bin/libvulkan-1.dll")
+fi
 for loader in "$STAGE_DIR/lib/gdk-pixbuf-2.0/2.10.0/loaders/"*.dll; do
     [[ -f "$loader" ]] && DLL_ROOTS+=("$loader")
 done

@@ -42,6 +42,7 @@ jobs:
             mingw-w64-ucrt-x86_64-hunspell-en
             mingw-w64-ucrt-x86_64-adwaita-icon-theme
             mingw-w64-ucrt-x86_64-hicolor-icon-theme
+            mingw-w64-ucrt-x86_64-vulkan-loader
 
       - name: Build Windows Binaries (UCRT64)
         run: |
