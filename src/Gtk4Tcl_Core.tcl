@@ -3030,6 +3030,7 @@ namespace eval gcl {
     # --- Core Lifecycle ---
     proc init {} { 
         gtk_ffi::call gtk_init void 
+        catch { gcl::apply_platform_css }
 
         # Try loading WebKitGTK for webView support
         gcl::load_native_lib webkit
