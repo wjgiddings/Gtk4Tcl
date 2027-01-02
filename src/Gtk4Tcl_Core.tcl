@@ -1637,7 +1637,7 @@ namespace eval gcl {
                 return [gtk_ffi::get_property $ptr "title" string]
             }
             if {$opt eq "-useHeaderBar" && [gcl::is_window_type $type]} {
-                return [expr {[info exists ::gcl::window_use_header($ptr)] ? $::gcl::window_use_header($ptr) : 1}]
+                return [expr {[info exists ::gcl::window_use_header($ptr)] ? $::gcl::window_use_header($ptr) : ([gcl::is_windows] ? 0 : 1)}]
             }
             if {[lindex $entry 0] eq "special"} {
                 if {$type eq "webView"} {
@@ -3377,22 +3377,385 @@ namespace eval gcl {
         set display [gtk_ffi::call gdk_display_get_default pointer]
         if {$display == 0} { return }
         set css {
-            window, dialog, popover, tooltip {
+            @define-color accent_bg_color #0078d4;
+            @define-color accent_color #0078d4;
+            @define-color accent_fg_color #ffffff;
+            @define-color window_bg_color #f3f3f3;
+            @define-color window_fg_color #1a1a1a;
+            @define-color view_bg_color #ffffff;
+            @define-color view_fg_color #1a1a1a;
+            @define-color headerbar_bg_color #f3f3f3;
+            @define-color headerbar_fg_color #1a1a1a;
+            @define-color headerbar_border_color #d9d9d9;
+            @define-color dialog_bg_color #f3f3f3;
+            @define-color dialog_fg_color #1a1a1a;
+            @define-color popover_bg_color #ffffff;
+            @define-color popover_fg_color #1a1a1a;
+            @define-color theme_bg_color #f3f3f3;
+            @define-color theme_fg_color #1a1a1a;
+            @define-color theme_base_color #ffffff;
+            @define-color theme_text_color #1a1a1a;
+            @define-color theme_selected_bg_color #0078d4;
+            @define-color theme_selected_fg_color #ffffff;
+            @define-color borders #cccccc;
+
+            window, window.background, dialog {
+                background-color: #f3f3f3;
+                color: #1a1a1a;
                 font-family: "Segoe UI", system-ui, sans-serif;
                 font-size: 9.5pt;
             }
-            button {
-                border-radius: 3px;
-                padding: 3px 10px;
-                min-height: 22px;
+            window.csd {
+                border-radius: 0;
             }
-            entry, spinbutton {
-                border-radius: 3px;
-                min-height: 22px;
+            popover, tooltip {
+                font-family: "Segoe UI", system-ui, sans-serif;
+                font-size: 9.5pt;
             }
+            tooltip.background {
+                background-color: #ffffff;
+                color: #1a1a1a;
+                border: 1px solid #767676;
+                border-radius: 2px;
+                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+            }
+            popover > contents {
+                background-color: #ffffff;
+                color: #1a1a1a;
+                border: 1px solid #cccccc;
+                border-radius: 2px;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+            }
+
             headerbar {
+                background-color: #ffffff;
+                background-image: none;
+                color: #1a1a1a;
+                border-bottom: 1px solid #d9d9d9;
+                border-radius: 0;
+                box-shadow: none;
                 min-height: 32px;
+                padding: 0 6px;
+            }
+            headerbar:backdrop {
+                background-color: #f3f3f3;
+                color: #666666;
+            }
+            headerbar .title, headerbar label {
+                color: #1a1a1a;
+                font-weight: 600;
+                font-size: 9.5pt;
+            }
+            headerbar:backdrop .title, headerbar:backdrop label {
+                color: #666666;
+            }
+            headerbar windowcontrols button {
+                background-color: transparent;
+                background-image: none;
+                border: none;
+                border-radius: 0;
+                box-shadow: none;
+                color: #1a1a1a;
+                min-width: 34px;
+                min-height: 28px;
+                padding: 0;
+                margin: 0;
+            }
+            headerbar windowcontrols button:hover {
+                background-color: #e5e5e5;
+                border: none;
+            }
+            headerbar windowcontrols button:active {
+                background-color: #cccccc;
+                border: none;
+            }
+            headerbar windowcontrols button.close:hover {
+                background-color: #e81123;
+                color: #ffffff;
+            }
+            headerbar windowcontrols button.close:active {
+                background-color: #c50f1f;
+                color: #ffffff;
+            }
+
+            button {
+                background-color: #fdfdfd;
+                background-image: none;
+                color: #1a1a1a;
+                border: 1px solid #adadad;
+                border-radius: 2px;
+                box-shadow: none;
+                padding: 4px 12px;
+                min-height: 24px;
+                transition: background-color 80ms ease-out, border-color 80ms ease-out;
+            }
+            button:hover {
+                background-color: #e5f1fb;
+                border-color: #0078d4;
+            }
+            button:active, button:checked {
+                background-color: #cce4f7;
+                border-color: #005499;
+            }
+            button:focus {
+                outline-color: #0078d4;
+                outline-style: solid;
+                outline-width: 1px;
+                outline-offset: -2px;
+            }
+            button:disabled {
+                background-color: #f3f3f3;
+                color: #838383;
+                border-color: #cccccc;
+            }
+            button.flat {
+                background-color: transparent;
+                border-color: transparent;
+                box-shadow: none;
+            }
+            button.flat:hover {
+                background-color: #e5e5e5;
+                border-color: #d0d0d0;
+            }
+            button.flat:active, button.flat:checked {
+                background-color: #cce4f7;
+                border-color: #0078d4;
+            }
+            button.suggested-action {
+                background-color: #0078d4;
+                background-image: none;
+                color: #ffffff;
+                border: 1px solid #005a9e;
+            }
+            button.suggested-action:hover {
+                background-color: #106ebe;
+                border-color: #005a9e;
+            }
+            button.suggested-action:active {
+                background-color: #005a9e;
+                border-color: #004578;
+            }
+            button.destructive-action {
+                background-color: #d13438;
+                background-image: none;
+                color: #ffffff;
+                border: 1px solid #a4262c;
+            }
+            button.destructive-action:hover {
+                background-color: #c50f1f;
+                border-color: #8e0b16;
+            }
+
+            entry, spinbutton {
+                background-color: #ffffff;
+                background-image: none;
+                color: #1a1a1a;
+                border: 1px solid #8a8a8a;
+                border-radius: 2px;
+                box-shadow: none;
+                min-height: 24px;
                 padding: 2px 6px;
+            }
+            entry:hover, spinbutton:hover {
+                border-color: #333333;
+            }
+            entry:focus-within, spinbutton:focus-within {
+                border-color: #0078d4;
+                box-shadow: inset 0 0 0 1px #0078d4;
+                outline-style: none;
+            }
+            entry:disabled, spinbutton:disabled {
+                background-color: #f3f3f3;
+                color: #838383;
+                border-color: #cccccc;
+            }
+            spinbutton {
+                padding: 0;
+            }
+            spinbutton > text {
+                padding: 2px 6px;
+            }
+            spinbutton > button {
+                border: none;
+                border-left: 1px solid #d0d0d0;
+                border-radius: 0;
+                min-height: 20px;
+                padding: 2px 6px;
+            }
+            selection, textview text selection, entry > text > selection {
+                background-color: #0078d4;
+                color: #ffffff;
+            }
+
+            notebook {
+                background-color: #f3f3f3;
+            }
+            notebook > header {
+                background-color: #f3f3f3;
+                border-color: #cccccc;
+                box-shadow: none;
+            }
+            notebook > header.top {
+                border-bottom: 1px solid #cccccc;
+            }
+            notebook > header.bottom {
+                border-top: 1px solid #cccccc;
+            }
+            notebook > header > tabs > tab {
+                background-color: transparent;
+                background-image: none;
+                color: #333333;
+                border: 1px solid transparent;
+                border-radius: 0;
+                box-shadow: none;
+                padding: 5px 12px;
+                min-height: 24px;
+            }
+            notebook > header > tabs > tab:hover {
+                background-color: #e5f1fb;
+                color: #000000;
+            }
+            notebook > header > tabs > tab:checked {
+                background-color: #ffffff;
+                color: #0078d4;
+                font-weight: 600;
+                border-color: #cccccc;
+                border-bottom-color: #0078d4;
+                box-shadow: inset 0 -2px #0078d4;
+            }
+            notebook > stack {
+                background-color: #ffffff;
+                border: 1px solid #cccccc;
+                border-top: none;
+            }
+
+            checkbutton check, checkbutton radio {
+                background-color: #ffffff;
+                background-image: none;
+                border: 1px solid #666666;
+                box-shadow: none;
+                min-width: 14px;
+                min-height: 14px;
+            }
+            checkbutton check {
+                border-radius: 2px;
+            }
+            checkbutton:hover check, checkbutton:hover radio {
+                border-color: #0078d4;
+            }
+            checkbutton check:checked, checkbutton check:indeterminate,
+            checkbutton radio:checked {
+                background-color: #0078d4;
+                border-color: #0078d4;
+                color: #ffffff;
+            }
+
+            switch {
+                background-color: #ffffff;
+                background-image: none;
+                border: 1px solid #666666;
+                border-radius: 12px;
+                box-shadow: none;
+                min-width: 40px;
+                min-height: 20px;
+            }
+            switch:checked {
+                background-color: #0078d4;
+                border-color: #0078d4;
+            }
+            switch > slider {
+                background-color: #333333;
+                background-image: none;
+                border: none;
+                border-radius: 999px;
+                box-shadow: none;
+                min-width: 12px;
+                min-height: 12px;
+                margin: 3px;
+            }
+            switch:checked > slider {
+                background-color: #ffffff;
+            }
+
+            scale > trough {
+                background-color: #cccccc;
+                border: none;
+                border-radius: 2px;
+                min-height: 4px;
+                min-width: 4px;
+            }
+            scale > trough > highlight {
+                background-color: #0078d4;
+                border: none;
+                border-radius: 2px;
+                margin: 0;
+                min-height: 4px;
+                min-width: 4px;
+            }
+            scale > trough > slider {
+                background-color: #0078d4;
+                background-image: none;
+                border: 1px solid #005a9e;
+                border-radius: 2px;
+                box-shadow: none;
+                margin: 0;
+            }
+            scale.horizontal > trough > slider {
+                min-width: 10px;
+                min-height: 18px;
+                margin: -7px 0;
+            }
+            scale.vertical > trough > slider {
+                min-width: 18px;
+                min-height: 10px;
+                margin: 0 -7px;
+            }
+            scale > trough > slider:hover {
+                background-color: #106ebe;
+            }
+
+            progressbar > trough {
+                background-color: #e6e6e6;
+                border: 1px solid #cccccc;
+                border-radius: 2px;
+            }
+            progressbar > trough > progress {
+                background-color: #0078d4;
+                background-image: none;
+                border-radius: 1px;
+            }
+
+            scrollbar {
+                background-color: #f0f0f0;
+                border: none;
+            }
+            scrollbar > range > trough > slider {
+                background-color: #cdcdcd;
+                border-radius: 0;
+                min-width: 10px;
+                min-height: 10px;
+                margin: 2px;
+            }
+            scrollbar > range > trough > slider:hover {
+                background-color: #a6a6a6;
+            }
+            scrollbar > range > trough > slider:active {
+                background-color: #606060;
+            }
+
+            frame > border, scrolledwindow.frame {
+                border: 1px solid #cccccc;
+                border-radius: 2px;
+            }
+            separator {
+                background-color: #d9d9d9;
+            }
+            listview row:selected, list row:selected {
+                background-color: #0078d4;
+                color: #ffffff;
+            }
+            listview row:hover:not(:selected), list row:hover:not(:selected) {
+                background-color: #e5f1fb;
             }
         }
         set provider [gtk_ffi::call gtk_css_provider_new pointer]

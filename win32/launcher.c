@@ -30,6 +30,26 @@ static int dir_exists(const wchar_t *path) {
     return (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY));
 }
 
+static int is_valid_std_handle(HANDLE h) {
+    return (h != NULL && h != INVALID_HANDLE_VALUE && GetFileType(h) != FILE_TYPE_UNKNOWN);
+}
+
+static HANDLE open_inheritable_nul(DWORD desired_access) {
+    SECURITY_ATTRIBUTES sa;
+    ZeroMemory(&sa, sizeof(sa));
+    sa.nLength = sizeof(sa);
+    sa.bInheritHandle = TRUE;
+    return CreateFileW(
+        L"NUL",
+        desired_access,
+        FILE_SHARE_READ | FILE_SHARE_WRITE,
+        &sa,
+        OPEN_EXISTING,
+        FILE_ATTRIBUTE_NORMAL,
+        NULL
+    );
+}
+
 int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLine, int nCmdShow) {
     (void)hInstance;
     (void)hPrevInstance;
@@ -128,7 +148,52 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLi
     ZeroMemory(&pi, sizeof(pi));
     si.cb = sizeof(si);
 
-    if (!CreateProcessW(host_exe, cmdline, NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, work_dir, &si, &pi)) {
+    /* Forward redirected stdio handles when invoked from a shell/pipe;
+     * otherwise gui_host.exe binds missing handles to NUL on startup. */
+    HANDLE h_in = GetStdHandle(STD_INPUT_HANDLE);
+    HANDLE h_out = GetStdHandle(STD_OUTPUT_HANDLE);
+    HANDLE h_err = GetStdHandle(STD_ERROR_HANDLE);
+    int has_in = is_valid_std_handle(h_in);
+    int has_out = is_valid_std_handle(h_out);
+    int has_err = is_valid_std_handle(h_err);
+
+    BOOL inherit_handles = FALSE;
+    HANDLE nul_in = INVALID_HANDLE_VALUE;
+    HANDLE nul_out = INVALID_HANDLE_VALUE;
+    HANDLE nul_err = INVALID_HANDLE_VALUE;
+
+    if (has_in || has_out || has_err) {
+        if (has_in) {
+            SetHandleInformation(h_in, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT);
+        } else {
+            nul_in = open_inheritable_nul(GENERIC_READ);
+            h_in = nul_in;
+        }
+        if (has_out) {
+            SetHandleInformation(h_out, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT);
+        } else {
+            nul_out = open_inheritable_nul(GENERIC_WRITE);
+            h_out = nul_out;
+        }
+        if (has_err) {
+            SetHandleInformation(h_err, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT);
+        } else {
+            nul_err = open_inheritable_nul(GENERIC_WRITE);
+            h_err = nul_err;
+        }
+        si.dwFlags |= STARTF_USESTDHANDLES;
+        si.hStdInput = h_in;
+        si.hStdOutput = h_out;
+        si.hStdError = h_err;
+        inherit_handles = TRUE;
+    }
+
+    BOOL created = CreateProcessW(host_exe, cmdline, NULL, NULL, inherit_handles, CREATE_NO_WINDOW, NULL, work_dir, &si, &pi);
+    if (nul_in != INVALID_HANDLE_VALUE) CloseHandle(nul_in);
+    if (nul_out != INVALID_HANDLE_VALUE) CloseHandle(nul_out);
+    if (nul_err != INVALID_HANDLE_VALUE) CloseHandle(nul_err);
+
+    if (!created) {
         wchar_t msg[MAX_PATH * 3];
         swprintf_s(msg, sizeof(msg) / sizeof(msg[0]), L"Could not start %s (error %lu).", host_exe, GetLastError());
         MessageBoxW(NULL, msg, L"Gtk4Tcl Error", MB_ICONERROR);

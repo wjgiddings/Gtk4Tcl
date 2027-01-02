@@ -1752,7 +1752,8 @@ namespace eval gcl {
         set ptr [gtk_ffi::call gtk_window_new pointer]
         
         set cmd [new_id win]; create_widget_command $cmd $ptr window
-        set ::gcl::window_use_header($ptr) 1
+        set default_hb [expr {[gcl::is_windows] ? 0 : 1}]
+        set ::gcl::window_use_header($ptr) $default_hb
         
         # Setup standard window properties
         set title "Window"
@@ -1766,11 +1767,11 @@ namespace eval gcl {
         }
 
         # Early HeaderBar Management: Establish decorations before child assignment
-        set use_hb 1
+        set use_hb $default_hb
         set custom_hb ""
         foreach {o v} $args { 
             if {$o eq "-useHeaderBar"} { set use_hb $v }
-            if {$o eq "-titlebar"} { set custom_hb $v }
+            if {$o eq "-titlebar" || $o eq "-headerBar"} { set custom_hb $v }
         }
         if {$custom_hb ne ""} {
             gtk_ffi::call gtk_window_set_titlebar void pointer $ptr pointer [gcl::get_ptr $custom_hb]

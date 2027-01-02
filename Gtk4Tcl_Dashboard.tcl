@@ -204,8 +204,8 @@ $header add $left_box -side start
 
 # 2. Center Section (Title)
 set title_vbox [gcl::box -orientation vertical -spacing 2 -halign center]
-$title_vbox add [gcl::label -text "<span size='xx-large' weight='bold'>Gtk4Tcl Dashboard</span>" -useMarkup 1 -halign center]
-$title_vbox add [gcl::label -text "Interactive Widget Demonstration Suite" -style "opacity: 0.8;" -halign center]
+$title_vbox add [gcl::label -text "<span size='xx-large' weight='bold'>Gtk4Tcl Dashboard</span>" -useMarkup 1 -halign center -style "label { color: #ffffff; }"]
+$title_vbox add [gcl::label -text "Interactive Widget Demonstration Suite" -style "label { color: #cbd5e1; }" -halign center]
 $header add $title_vbox -side center
 
 # 3. Right Section (Statistics)
