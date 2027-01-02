@@ -3371,6 +3371,34 @@ namespace eval gcl {
             gtk_ffi::call g_object_unref void pointer $provider
         }
     }
+    proc apply_platform_css {} {
+        if {$::tcl_platform(platform) ne "windows"} { return }
+        set display [gtk_ffi::call gdk_display_get_default pointer]
+        if {$display == 0} { return }
+        set css {
+            window, dialog, popover, tooltip {
+                font-family: "Segoe UI", system-ui, sans-serif;
+                font-size: 9.5pt;
+            }
+            button {
+                border-radius: 3px;
+                padding: 3px 10px;
+                min-height: 22px;
+            }
+            entry, spinbutton {
+                border-radius: 3px;
+                min-height: 22px;
+            }
+            headerbar {
+                min-height: 32px;
+                padding: 2px 6px;
+            }
+        }
+        set provider [gtk_ffi::call gtk_css_provider_new pointer]
+        gtk_ffi::call gtk_css_provider_load_from_data void pointer $provider string $css ssize -1
+        # Priority 500 (between THEME=200 and APPLICATION=600) so app CSS still overrides cleanly
+        gtk_ffi::call gtk_style_context_add_provider_for_display void pointer $display pointer $provider int 500
+    }
     proc css {sub args} {
         variable options; variable blueprints
         if {$sub eq "set"} {

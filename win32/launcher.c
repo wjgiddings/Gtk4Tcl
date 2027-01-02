@@ -101,6 +101,9 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLi
     if (GetEnvironmentVariableW(L"GSK_RENDERER", existing_env, 64) == 0) {
         SetEnvironmentVariableW(L"GSK_RENDERER", L"gl");
     }
+    if (GetEnvironmentVariableW(L"GTK_CSD", existing_env, 64) == 0) {
+        SetEnvironmentVariableW(L"GTK_CSD", L"0");
+    }
 
     int argc = 0;
     LPWSTR *wargv = CommandLineToArgvW(GetCommandLineW(), &argc);

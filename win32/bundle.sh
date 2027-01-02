@@ -61,6 +61,7 @@ set "GTK_EXE_PREFIX=%ROOT%"
 set "GTK_DATA_PREFIX=%ROOT%"
 if not defined GDK_DISABLE set "GDK_DISABLE=vulkan"
 if not defined GSK_RENDERER set "GSK_RENDERER=gl"
+if not defined GTK_CSD set "GTK_CSD=0"
 "%ROOT%\\bin\\${TCLSH_NAME}" %*
 EOF
 
