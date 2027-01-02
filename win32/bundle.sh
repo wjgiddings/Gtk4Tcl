@@ -60,7 +60,7 @@ set "GDK_PIXBUF_MODULE_FILE=%ROOT%\\lib\\gdk-pixbuf-2.0\\2.10.0\\loaders.cache"
 set "GTK_EXE_PREFIX=%ROOT%"
 set "GTK_DATA_PREFIX=%ROOT%"
 if not defined GDK_DISABLE set "GDK_DISABLE=vulkan"
-if not defined GSK_RENDERER set "GSK_RENDERER=cairo"
+if not defined GSK_RENDERER set "GSK_RENDERER=gl"
 "%ROOT%\\bin\\${TCLSH_NAME}" %*
 EOF
 

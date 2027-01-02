@@ -92,14 +92,14 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLi
     SetEnvironmentVariableW(L"GTK_EXE_PREFIX", root);
     SetEnvironmentVariableW(L"GTK_DATA_PREFIX", root);
 
-    /* Default to Cairo renderer with Vulkan disabled so older Windows GPU drivers
-     * lacking vkBindImageMemory2 do not trigger loader errors or probe delays. */
+    /* Default to OpenGL renderer with Vulkan disabled so Windows laptops run
+     * hardware-accelerated without vkBindImageMemory2 loader errors. */
     wchar_t existing_env[64];
     if (GetEnvironmentVariableW(L"GDK_DISABLE", existing_env, 64) == 0) {
         SetEnvironmentVariableW(L"GDK_DISABLE", L"vulkan");
     }
     if (GetEnvironmentVariableW(L"GSK_RENDERER", existing_env, 64) == 0) {
-        SetEnvironmentVariableW(L"GSK_RENDERER", L"cairo");
+        SetEnvironmentVariableW(L"GSK_RENDERER", L"gl");
     }
 
     int argc = 0;
