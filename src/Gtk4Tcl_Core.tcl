@@ -3397,8 +3397,8 @@ namespace eval gcl {
         }
         set provider [gtk_ffi::call gtk_css_provider_new pointer]
         gtk_ffi::call gtk_css_provider_load_from_data void pointer $provider string $css ssize -1
-        # Priority 500 (between THEME=200 and APPLICATION=600) so app CSS still overrides cleanly
-        gtk_ffi::call gtk_style_context_add_provider_for_display void pointer $display pointer $provider int 500
+        # Priority 800 (USER) so Windows defaults take visible effect over theme/app CSS
+        gtk_ffi::call gtk_style_context_add_provider_for_display void pointer $display pointer $provider int 800
     }
     proc css {sub args} {
         variable options; variable blueprints
